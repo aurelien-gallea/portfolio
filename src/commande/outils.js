@@ -91,22 +91,14 @@ export function totaux(commandes) {
   return [...compte.values()].sort((a, b) => b.nombre - a.nombre || a.nom.localeCompare(b.nom, 'fr'));
 }
 
-export function recapitulatif(commandes, { detail = true } = {}) {
+// SMS au resto : une puce par personne, « - Prénom : plat + dessert + boisson »
+export function recapitulatif(commandes) {
   if (!commandes.length) return '';
   const lignes = ['Bonjour, voici notre commande pour ce midi :', ''];
-  for (const t of totaux(commandes)) lignes.push(`- ${t.nombre} x ${t.nom}`);
-  if (detail) {
-    lignes.push('', 'Détail :');
-    for (const c of commandes) {
-      const plats = (c.plats || []).join(', ') || '—';
-      lignes.push(`${c.nom} : ${plats}${c.note ? ` (${c.note})` : ''}`);
-    }
-  } else {
-    const notes = commandes.filter((c) => c.note);
-    if (notes.length) {
-      lignes.push('', 'Remarques :');
-      for (const c of notes) lignes.push(`${c.nom} : ${c.note}`);
-    }
+  for (const c of commandes) {
+    const plats = (c.plats || []).join(' + ');
+    const contenu = [plats, c.note && (plats ? `(${c.note})` : c.note)].filter(Boolean).join(' ');
+    lignes.push(`- ${c.nom} : ${contenu || '—'}`);
   }
   lignes.push('', 'Merci !');
   return lignes.join('\n');

@@ -292,14 +292,13 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
 }
 
 function Envoi({ commandes, telephone, onTelephone }) {
-  const [detail, setDetail] = useState(true);
   const [modifie, setModifie] = useState(null);
   const [numero, setNumero] = useState(telephone);
   const [copie, setCopie] = useState(false);
 
   useEffect(() => setNumero(telephone), [telephone]);
 
-  const genere = useMemo(() => recapitulatif(commandes, { detail }), [commandes, detail]);
+  const genere = useMemo(() => recapitulatif(commandes), [commandes]);
   const texte = modifie ?? genere;
   const liste = totaux(commandes);
 
@@ -327,10 +326,6 @@ function Envoi({ commandes, telephone, onTelephone }) {
               </span>
             ))}
           </div>
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-300">
-            <input type="checkbox" className="accent-amber-500" checked={detail} onChange={(e) => { setDetail(e.target.checked); setModifie(null); }} />
-            Détail par personne
-          </label>
           <textarea className={`${champ} min-h-[200px] font-mono text-xs`} value={texte} onChange={(e) => setModifie(e.target.value)} />
           {modifie !== null && (
             <button type="button" className={secondaire} onClick={() => setModifie(null)}><RefreshCw size={14} /> Régénérer depuis les commandes</button>

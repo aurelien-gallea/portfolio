@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import * as api from './api';
 import {
-  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, CARTE_HABBET, prixTexte, totalEstime,
+  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, lireMenu, ecrireMenu,
 } from './outils';
 
 const champ =
@@ -21,7 +21,6 @@ const puce =
 
 const CLE_MDP = 'commande-du-jour:mdp';
 const CLE_NOM = 'commande-du-jour:nom';
-const CLE_RESTO = 'commande-du-jour:resto';
 
 const lireLocal = (cle) => {
   try {
@@ -118,7 +117,7 @@ function Connexion({ onConnecte }) {
   );
 }
 
-function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
+function Menu({ resto, texte, plats, choisis, onChoisir, onEnregistrer }) {
   const [edition, setEdition] = useState(!texte);
   const [brouillon, setBrouillon] = useState(texte);
   const [attente, setAttente] = useState(false);
@@ -154,7 +153,11 @@ function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
 
       {edition ? (
         <div className="space-y-2">
-          <p className="m-0 text-sm text-gray-400">Colle ici le message WhatsApp du resto, ou charge la carte Habbet pizza (prix modifiables dans le texte), puis enregistre : les plats seront proposés à chacun.</p>
+          <p className="m-0 text-sm text-gray-400">
+            {resto.carte
+              ? 'Carte du resto : tu peux corriger un prix ou retirer un produit, puis enregistrer.'
+              : `Colle ici le message WhatsApp de ${resto.nom}, puis enregistre : les plats seront proposés à chacun.`}
+          </p>
           <textarea
             className={`${champ} min-h-[160px] font-mono text-xs`} value={brouillon}
             onChange={(e) => setBrouillon(e.target.value)} placeholder={'Entrée : salade de chèvre chaud\nPlat : poulet basquaise / lasagnes\nDessert : tarte aux pommes'}
@@ -166,10 +169,12 @@ function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
             <button type="button" className={principal} onClick={enregistrer} disabled={attente}>
               {attente ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Enregistrer le menu
             </button>
-            <button type="button" className={secondaire} onClick={() => setBrouillon(CARTE_HABBET)}>
-              <Pizza size={16} /> Carte Habbet pizza
-            </button>
-            {navigator.clipboard?.readText && (
+            {resto.carte && (
+              <button type="button" className={secondaire} onClick={() => setBrouillon(resto.carte)}>
+                <RefreshCw size={16} /> Recharger la carte
+              </button>
+            )}
+            {!resto.carte && navigator.clipboard?.readText && (
               <button type="button" className={secondaire} onClick={coller}><ClipboardPaste size={16} /> Coller</button>
             )}
             {texte && (
@@ -296,28 +301,16 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
   );
 }
 
-// Pizzas ou khachapuri dans le menu -> Habbet pizza, sinon Quanta café (ou le dernier resto choisi)
-const devinerResto = (menu) =>
-  /pizza|khachapur/i.test(menu || '') ? 'habbet' : menu ? 'quanta' : lireLocal(CLE_RESTO) || 'quanta';
-
-function Envoi({ commandes, menu, plats }) {
+function Envoi({ commandes, resto, plats }) {
   const [modifie, setModifie] = useState(null);
-  const [idResto, setIdResto] = useState(() => devinerResto(menu));
   const [copie, setCopie] = useState(false);
 
-  useEffect(() => setIdResto(devinerResto(menu)), [menu]);
+  useEffect(() => setModifie(null), [resto.id]);
 
-  const resto = RESTOS.find((r) => r.id === idResto) || RESTOS[0];
   const genere = useMemo(() => recapitulatif(commandes, resto), [commandes, resto]);
   const texte = modifie ?? genere;
   const liste = totaux(commandes);
   const { total, sansPrix } = totalEstime(commandes, plats);
-
-  const choisirResto = (id) => {
-    setIdResto(id);
-    setModifie(null);
-    ecrireLocal(CLE_RESTO, id);
-  };
 
   const copier = async () => {
     try {
@@ -349,17 +342,6 @@ function Envoi({ commandes, menu, plats }) {
               {sansPrix > 0 && <span className="text-gray-500"> + {sansPrix} produit(s) sans prix</span>}
             </p>
           )}
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Restaurant">
-            {RESTOS.map((r) => (
-              <button
-                key={r.id} type="button" role="radio" aria-checked={r.id === resto.id} onClick={() => choisirResto(r.id)}
-                className={`${puce} ${r.id === resto.id ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-white/10 bg-white/5 text-gray-300 hover:border-amber-500/40'}`}
-              >
-                {r.id === resto.id && <Check size={13} />} {r.nom}
-                <span className="text-xs text-gray-500">{r.telephone.replace(/(\d{2})(?=\d)/g, '$1 ')}</span>
-              </button>
-            ))}
-          </div>
           <textarea className={`${champ} min-h-[200px] font-mono text-xs`} value={texte} onChange={(e) => setModifie(e.target.value)} />
           {modifie !== null && (
             <button type="button" className={secondaire} onClick={() => setModifie(null)}><RefreshCw size={14} /> Régénérer depuis les commandes</button>
@@ -375,6 +357,52 @@ function Envoi({ commandes, menu, plats }) {
         </>
       )}
     </section>
+  );
+}
+
+// Premier geste de la journée : le resto, le même pour tout le monde
+function ChoixResto({ onChoisir }) {
+  const [attente, setAttente] = useState(null);
+  return (
+    <section className={`${carte} space-y-3 text-center`}>
+      <h2 className="m-0 text-lg font-semibold">Où commande-t-on aujourd'hui ?</h2>
+      <p className="m-0 text-sm text-gray-400">Le choix vaut pour toute l'équipe et pour toute la journée.</p>
+      <div className="mx-auto grid max-w-md gap-3 sm:grid-cols-2">
+        {RESTOS.map((r) => (
+          <button
+            key={r.id} type="button" disabled={attente !== null}
+            onClick={async () => { setAttente(r.id); await onChoisir(r); setAttente(null); }}
+            className={`${bouton} flex-col border border-white/10 bg-white/5 py-5 text-white hover:border-amber-500/60 hover:bg-amber-500/10`}
+          >
+            {attente === r.id ? <Loader2 size={28} className="animate-spin text-amber-400" />
+              : r.carte ? <Pizza size={28} className="text-amber-400" /> : <UtensilsCrossed size={28} className="text-amber-400" />}
+            <span className="text-base font-semibold">{r.nom}</span>
+            <span className="text-xs text-gray-500">{r.carte ? 'Carte fixe, déjà prête' : 'Menu du jour à coller'}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BandeauResto({ resto, nbCommandes, onChanger }) {
+  const changer = () => {
+    const avertissement = nbCommandes
+      ? `
+
+${nbCommandes} commande(s) déjà passée(s) : elles seront gardées, mais le menu de ${resto.nom} sera effacé.`
+      : '';
+    if (window.confirm(`Changer le resto du jour pour toute l'équipe ?${avertissement}`)) onChanger();
+  };
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+      <p className="m-0 flex items-center gap-2 font-medium text-amber-100">
+        {resto.carte ? <Pizza size={18} /> : <UtensilsCrossed size={18} />} Aujourd'hui : {resto.nom}
+      </p>
+      <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-xs text-amber-200/60 underline hover:text-amber-100" onClick={changer}>
+        Changer de resto
+      </button>
+    </div>
   );
 }
 
@@ -410,7 +438,8 @@ function Journee({ mdp, onDeconnecte }) {
   }, [charger]);
 
   const commandes = donnees?.jour === jour ? donnees.commandes : [];
-  const plats = useMemo(() => extrairePlats(donnees?.menu), [donnees?.menu]);
+  const { resto, corps } = useMemo(() => lireMenu(donnees?.menu), [donnees?.menu]);
+  const plats = useMemo(() => extrairePlats(corps), [corps]);
   const existante = commandes.find((c) => c.nom.trim().toLowerCase() === nom.trim().toLowerCase());
 
   // Reprend la commande déjà passée sous ce prénom ; repart de zéro quand on quitte le prénom d'une commande existante
@@ -483,12 +512,19 @@ function Journee({ mdp, onDeconnecte }) {
 
       {donnees?.jour !== jour ? (
         <div className="flex justify-center py-16 text-gray-500"><Loader2 className="animate-spin" /></div>
+      ) : !resto ? (
+        <ChoixResto onChoisir={(r) => executer(() => api.enregistrerMenu(mdp, jour, ecrireMenu(r, r.carte)))} />
       ) : (
+        <>
+        <BandeauResto
+          resto={resto} nbCommandes={commandes.length}
+          onChanger={() => executer(() => api.enregistrerMenu(mdp, jour, ''))}
+        />
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
             <Menu
-              texte={donnees.menu} plats={plats} choisis={choisis} onChoisir={basculer}
-              onEnregistrer={(texte) => executer(() => api.enregistrerMenu(mdp, jour, texte))}
+              resto={resto} texte={corps} plats={plats} choisis={choisis} onChoisir={basculer}
+              onEnregistrer={(texte) => executer(() => api.enregistrerMenu(mdp, jour, ecrireMenu(resto, texte)))}
             />
             <MaCommande
               nom={nom} setNom={setNom} choisis={choisis} setChoisis={setChoisis} note={note} setNote={setNote}
@@ -497,9 +533,10 @@ function Journee({ mdp, onDeconnecte }) {
           </div>
           <div className="space-y-4">
             <Commandes commandes={commandes} onModifier={modifier} onSupprimer={supprimer} />
-            <Envoi commandes={commandes} menu={donnees.menu} plats={plats} />
+            <Envoi commandes={commandes} resto={resto} plats={plats} />
           </div>
         </div>
+        </>
       )}
     </Page>
   );

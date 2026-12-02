@@ -193,9 +193,23 @@ Khachapur Kebab - 8 €
 Khachapur Bacon - 8 €`;
 
 export const RESTOS = [
-  { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne },
-  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit },
+  { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne, carte: '' },
+  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET },
 ];
+
+// Le resto du jour est rangé en première ligne du menu enregistré (« #resto:habbet ») :
+// tout le monde le voit sans changer la base de données.
+const MARQUEUR = /^#resto:(\w+)[ \t]*(?:\r?\n|$)/;
+
+export function lireMenu(texte = '') {
+  const m = String(texte || '').match(MARQUEUR);
+  if (m) return { resto: RESTOS.find((r) => r.id === m[1]) || null, corps: texte.slice(m[0].length) };
+  // menus enregistrés avant le choix du resto : on le devine
+  if (!texte) return { resto: null, corps: '' };
+  return { resto: RESTOS.find((r) => r.id === (/pizza|khachapur/i.test(texte) ? 'habbet' : 'quanta')), corps: texte };
+}
+
+export const ecrireMenu = (resto, corps = '') => `#resto:${resto.id}\n${corps}`;
 
 export function recapitulatif(commandes, resto = RESTOS[0]) {
   if (!commandes.length) return '';

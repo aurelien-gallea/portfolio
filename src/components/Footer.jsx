@@ -8,9 +8,8 @@ const Footer = () => {
       color: 'var(--text-muted)',
       fontSize: '0.9rem',
     }}>
-      <div className="container" style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+      <div className="container">
         <span>© {new Date().getFullYear()} Aurélien Gallea</span>
-        <span>Fait main avec React &amp; GSAP</span>
       </div>
     </footer>
   );

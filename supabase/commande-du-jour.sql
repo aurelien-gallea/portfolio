@@ -112,5 +112,16 @@ begin
   update repas_reglages set telephone = btrim(repas_telephone.telephone) where id = 1;
 end $$;
 
+-- Seules ces fonctions sont ouvertes à l'appli (utile si l'accès automatique aux nouveaux objets est désactivé)
+grant usage on schema public to anon;
+grant execute on function
+  public.repas_verifier(text),
+  public.repas_journee(text, date),
+  public.repas_menu(text, date, text),
+  public.repas_commander(text, date, text, jsonb, text),
+  public.repas_supprimer(text, uuid),
+  public.repas_telephone(text, text)
+to anon;
+
 -- Pour changer le mot de passe d'équipe plus tard, exécuter dans le SQL Editor :
 -- update public.repas_reglages set mdp_hash = extensions.crypt('nouveau-mdp', extensions.gen_salt('bf')) where id = 1;

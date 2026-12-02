@@ -1,6 +1,7 @@
 // Accès à Supabase par simples appels HTTP aux fonctions SQL (voir supabase/commande-du-jour.sql)
-const URL_SUPABASE = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
-const CLE = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+// La clé « publishable » est publique par conception : sans le mot de passe d'équipe, elle n'ouvre rien
+const URL_SUPABASE = (import.meta.env.VITE_SUPABASE_URL || 'https://stxokxjyvjdvduswoavn.supabase.co').replace(/\/(rest\/v1\/?)?$/, '');
+const CLE = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_hkmDxRnuntLjJFnPKjvd5A_GuC0xlON';
 
 export const configure = Boolean(URL_SUPABASE && CLE);
 

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import * as api from './api';
 import {
-  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms,
+  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS,
 } from './outils';
 
 const champ =
@@ -21,6 +21,7 @@ const puce =
 
 const CLE_MDP = 'commande-du-jour:mdp';
 const CLE_NOM = 'commande-du-jour:nom';
+const CLE_RESTO = 'commande-du-jour:resto';
 
 const lireLocal = (cle) => {
   try {
@@ -291,16 +292,27 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
   );
 }
 
-function Envoi({ commandes, telephone, onTelephone }) {
+// Pizzas ou khachapuri dans le menu -> Habbet pizza, sinon Quanta café (ou le dernier resto choisi)
+const devinerResto = (menu) =>
+  /pizza|khachapur/i.test(menu || '') ? 'habbet' : menu ? 'quanta' : lireLocal(CLE_RESTO) || 'quanta';
+
+function Envoi({ commandes, menu }) {
   const [modifie, setModifie] = useState(null);
-  const [numero, setNumero] = useState(telephone);
+  const [idResto, setIdResto] = useState(() => devinerResto(menu));
   const [copie, setCopie] = useState(false);
 
-  useEffect(() => setNumero(telephone), [telephone]);
+  useEffect(() => setIdResto(devinerResto(menu)), [menu]);
 
-  const genere = useMemo(() => recapitulatif(commandes), [commandes]);
+  const resto = RESTOS.find((r) => r.id === idResto) || RESTOS[0];
+  const genere = useMemo(() => recapitulatif(commandes, resto), [commandes, resto]);
   const texte = modifie ?? genere;
   const liste = totaux(commandes);
+
+  const choisirResto = (id) => {
+    setIdResto(id);
+    setModifie(null);
+    ecrireLocal(CLE_RESTO, id);
+  };
 
   const copier = async () => {
     try {
@@ -326,20 +338,24 @@ function Envoi({ commandes, telephone, onTelephone }) {
               </span>
             ))}
           </div>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Restaurant">
+            {RESTOS.map((r) => (
+              <button
+                key={r.id} type="button" role="radio" aria-checked={r.id === resto.id} onClick={() => choisirResto(r.id)}
+                className={`${puce} ${r.id === resto.id ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-white/10 bg-white/5 text-gray-300 hover:border-amber-500/40'}`}
+              >
+                {r.id === resto.id && <Check size={13} />} {r.nom}
+                <span className="text-xs text-gray-500">{r.telephone.replace(/(\d{2})(?=\d)/g, '$1 ')}</span>
+              </button>
+            ))}
+          </div>
           <textarea className={`${champ} min-h-[200px] font-mono text-xs`} value={texte} onChange={(e) => setModifie(e.target.value)} />
           {modifie !== null && (
             <button type="button" className={secondaire} onClick={() => setModifie(null)}><RefreshCw size={14} /> Régénérer depuis les commandes</button>
           )}
-          <label className="block space-y-1">
-            <span className="text-xs text-gray-400">Numéro du resto</span>
-            <input
-              className={champ} type="tel" inputMode="tel" value={numero} placeholder="06 12 34 56 78"
-              onChange={(e) => setNumero(e.target.value)} onBlur={() => numero !== telephone && onTelephone(numero)}
-            />
-          </label>
           <div className="flex flex-wrap gap-2">
-            <a href={lienSms(numero, texte)} className={`${principal} no-underline`} onClick={() => numero !== telephone && onTelephone(numero)}>
-              <MessageSquare size={16} /> Envoyer par SMS
+            <a href={lienSms(resto.telephone, texte)} className={`${principal} no-underline`}>
+              <MessageSquare size={16} /> Envoyer à {resto.nom}
             </a>
             <button type="button" className={secondaire} onClick={copier}>
               {copie ? <Check size={16} /> : <Copy size={16} />} {copie ? 'Copié' : 'Copier le texte'}
@@ -470,10 +486,7 @@ function Journee({ mdp, onDeconnecte }) {
           </div>
           <div className="space-y-4">
             <Commandes commandes={commandes} onModifier={modifier} onSupprimer={supprimer} />
-            <Envoi
-              commandes={commandes} telephone={donnees.telephone}
-              onTelephone={(t) => executer(() => api.enregistrerTelephone(mdp, t))}
-            />
+            <Envoi commandes={commandes} menu={donnees.menu} />
           </div>
         </div>
       )}

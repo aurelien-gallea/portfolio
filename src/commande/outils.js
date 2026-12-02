@@ -102,9 +102,8 @@ export function totaux(commandes) {
 
 const LIVRAISON = 'Transcausse 22 rue Gaston castel';
 
-// SMS au resto : une puce par personne, « * Prénom : plat + dessert + boisson »
-export function recapitulatif(commandes) {
-  if (!commandes.length) return '';
+// Quanta café : une puce par personne, « * Prénom : plat + dessert + boisson »
+function smsParPersonne(commandes) {
   const lignes = [`Bonjour, livraison pour ${LIVRAISON}.`, '', 'Commande:', ''];
   for (const c of commandes) {
     const plats = (c.plats || []).join(' + ');
@@ -112,7 +111,29 @@ export function recapitulatif(commandes) {
     lignes.push(`* ${c.nom} : ${contenu || '—'}`);
   }
   lignes.push('', 'Merci à vous.');
-  return lignes.join('\n');
+  return lignes;
+}
+
+// Habbet pizza : juste les produits et leur nombre
+function smsParProduit(commandes) {
+  const lignes = ['Commande pour Transcausse', ''];
+  for (const t of totaux(commandes)) lignes.push(`* ${t.nombre} x ${t.nom}`);
+  const notes = commandes.filter((c) => c.note);
+  if (notes.length) {
+    lignes.push('', 'Remarques :');
+    for (const c of notes) lignes.push(`* ${c.note}`);
+  }
+  return lignes;
+}
+
+export const RESTOS = [
+  { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne },
+  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit },
+];
+
+export function recapitulatif(commandes, resto = RESTOS[0]) {
+  if (!commandes.length) return '';
+  return resto.format(commandes).join('\n');
 }
 
 // Lien SMS prérempli ; « ?&body= » est compris à la fois par iOS et Android

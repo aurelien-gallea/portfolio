@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Lock, LogOut, Plus, X, Pencil, Trash2, Copy, Check,
-  MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2,
+  MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2, Pizza,
 } from 'lucide-react';
 import * as api from './api';
 import {
-  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS,
+  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, CARTE_HABBET, prixTexte, totalEstime,
 } from './outils';
 
 const champ =
@@ -154,7 +154,7 @@ function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
 
       {edition ? (
         <div className="space-y-2">
-          <p className="m-0 text-sm text-gray-400">Colle ici le message WhatsApp du resto, les plats seront proposés à chacun.</p>
+          <p className="m-0 text-sm text-gray-400">Colle ici le message WhatsApp du resto, ou charge la carte Habbet pizza (prix modifiables dans le texte), puis enregistre : les plats seront proposés à chacun.</p>
           <textarea
             className={`${champ} min-h-[160px] font-mono text-xs`} value={brouillon}
             onChange={(e) => setBrouillon(e.target.value)} placeholder={'Entrée : salade de chèvre chaud\nPlat : poulet basquaise / lasagnes\nDessert : tarte aux pommes'}
@@ -165,6 +165,9 @@ function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
           <div className="flex flex-wrap gap-2">
             <button type="button" className={principal} onClick={enregistrer} disabled={attente}>
               {attente ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Enregistrer le menu
+            </button>
+            <button type="button" className={secondaire} onClick={() => setBrouillon(CARTE_HABBET)}>
+              <Pizza size={16} /> Carte Habbet pizza
             </button>
             {navigator.clipboard?.readText && (
               <button type="button" className={secondaire} onClick={coller}><ClipboardPaste size={16} /> Coller</button>
@@ -177,11 +180,11 @@ function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
       ) : (
         <div className="space-y-3">
           {plats.length === 0 && <p className="m-0 text-sm text-gray-400">Aucun plat reconnu : écris ta commande en texte libre ci-dessous.</p>}
-          {parRubrique(plats).map(([rubrique, noms]) => (
+          {parRubrique(plats).map(([rubrique, liste]) => (
             <div key={rubrique || '-'} className="space-y-1.5">
               {rubrique && <p className="m-0 text-xs font-medium uppercase tracking-wide text-gray-500">{rubrique}</p>}
               <div className="flex flex-wrap gap-2">
-                {noms.map((nom) => {
+                {liste.map(({ nom, prix }) => {
                   const actif = choisis.includes(nom);
                   return (
                     <button
@@ -189,6 +192,7 @@ function Menu({ texte, plats, choisis, onChoisir, onEnregistrer }) {
                       className={`${puce} ${actif ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-white/10 bg-white/5 text-gray-200 hover:border-amber-500/40'}`}
                     >
                       {actif ? <Check size={13} /> : <Plus size={13} />} {nom}
+                      {prix != null && <span className="text-xs text-gray-500">{prixTexte(prix)}</span>}
                     </button>
                   );
                 })}
@@ -296,7 +300,7 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
 const devinerResto = (menu) =>
   /pizza|khachapur/i.test(menu || '') ? 'habbet' : menu ? 'quanta' : lireLocal(CLE_RESTO) || 'quanta';
 
-function Envoi({ commandes, menu }) {
+function Envoi({ commandes, menu, plats }) {
   const [modifie, setModifie] = useState(null);
   const [idResto, setIdResto] = useState(() => devinerResto(menu));
   const [copie, setCopie] = useState(false);
@@ -307,6 +311,7 @@ function Envoi({ commandes, menu }) {
   const genere = useMemo(() => recapitulatif(commandes, resto), [commandes, resto]);
   const texte = modifie ?? genere;
   const liste = totaux(commandes);
+  const { total, sansPrix } = totalEstime(commandes, plats);
 
   const choisirResto = (id) => {
     setIdResto(id);
@@ -338,6 +343,12 @@ function Envoi({ commandes, menu }) {
               </span>
             ))}
           </div>
+          {total > 0 && (
+            <p className="m-0 text-sm text-gray-300">
+              Total estimé : <strong className="tabular-nums text-white">{prixTexte(total)}</strong>
+              {sansPrix > 0 && <span className="text-gray-500"> + {sansPrix} produit(s) sans prix</span>}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Restaurant">
             {RESTOS.map((r) => (
               <button
@@ -486,7 +497,7 @@ function Journee({ mdp, onDeconnecte }) {
           </div>
           <div className="space-y-4">
             <Commandes commandes={commandes} onModifier={modifier} onSupprimer={supprimer} />
-            <Envoi commandes={commandes} menu={donnees.menu} />
+            <Envoi commandes={commandes} menu={donnees.menu} plats={plats} />
           </div>
         </div>
       )}

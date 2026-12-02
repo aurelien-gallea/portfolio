@@ -54,16 +54,18 @@ export function extrairePlats(texte) {
     if (ligne.length > 90) continue; // une phrase, pas un plat
 
     for (const morceau of ligne.split(/\s+\/\s+|\s+ou\s+|\s*;\s*|\s*\|\s*/i)) {
+      const prixTrouve = morceau.match(/\s*[-–:]?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur(?:os?)?)\s*$/i); // prix en fin de ligne
       const nom = majuscule(
-        morceau
-          .replace(/\s*[-–:]?\s*\d+(?:[.,]\d{1,2})?\s*(?:€|eur(?:os?)?)\s*$/i, '') // prix en fin de ligne
+        (prixTrouve ? morceau.slice(0, prixTrouve.index) : morceau)
           .replace(/^\d+[.)]\s*/, '') // numérotation
           .replace(/[.,;]+$/, '')
           .trim(),
       );
       if (nom.length < 2 || vus.has(cle(nom))) continue;
       vus.add(cle(nom));
-      plats.push({ rubrique: ligneRubrique, nom });
+      const plat = { rubrique: ligneRubrique, nom };
+      if (prixTrouve) plat.prix = Number(prixTrouve[1].replace(',', '.'));
+      plats.push(plat);
     }
   }
   // Le resto n'annonce pas les boissons : on propose les habituelles
@@ -80,9 +82,26 @@ export function parRubrique(plats) {
   const groupes = new Map();
   for (const p of plats) {
     if (!groupes.has(p.rubrique)) groupes.set(p.rubrique, []);
-    groupes.get(p.rubrique).push(p.nom);
+    groupes.get(p.rubrique).push(p);
   }
   return [...groupes.entries()];
+}
+
+export const prixTexte = (n) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+
+// Total d'après les prix du menu ; les produits sans prix connu sont comptés à part
+export function totalEstime(commandes, plats) {
+  const prix = new Map(plats.filter((p) => p.prix != null).map((p) => [cle(p.nom), p.prix]));
+  let total = 0;
+  let sansPrix = 0;
+  for (const c of commandes) {
+    for (const plat of c.plats || []) {
+      const p = prix.get(cle(plat));
+      if (p == null) sansPrix += 1;
+      else total += p;
+    }
+  }
+  return { total, sansPrix };
 }
 
 // Totaux de toutes les commandes : [{ nom, nombre }]
@@ -125,6 +144,53 @@ function smsParProduit(commandes) {
   }
   return lignes;
 }
+
+// Carte de Habbet pizza, chargée en un clic comme menu du jour.
+// Les prix restent modifiables : c'est du texte, qu'on peut retoucher avant d'enregistrer le menu.
+export const CARTE_HABBET = `Pizzas classiques :
+Pizza Fromage - 8 €
+Pizza Mozzarella - 8 €
+Pizza Anchois - 8 €
+
+Pizzas traditionnelles :
+Pizza Arménienne - 9,5 €
+Pizza Royale - 9,5 €
+Pizza Reine - 9,5 €
+Pizza Tartiflette - 9,5 €
+Pizza Kebab - 9,5 €
+Pizza Chèvre miel - 9,5 €
+Pizza Merguez - 9,5 €
+Pizza Gold - 9,5 €
+Pizza Végétarienne - 9,5 €
+Pizza 3 fromages - 9,5 €
+Pizza 4 fromages - 11 €
+Pizza 6 fromages - 11 €
+
+Pizzas spéciales :
+Pizza Barbecue chicken - 10,5 €
+Pizza Savoyarde - 10,5 €
+Pizza Chorizo - 10,5 €
+Pizza Calzone - 11 €
+Pizza Thon - 11 €
+Pizza Saumon - 12 €
+Pizza Fruits de mer - 12,5 €
+Pizza Burger - 13 €
+Pizza Crème de truffe - 13,5 €
+Pizza 4 viandes - 14 €
+
+Lahmaju :
+Lahmaju Classique - 4 €
+Lahmaju Original - 4,5 €
+
+Khachapur :
+Khachapur Classique - 6 €
+Khachapur Féta - 7 €
+Khachapur Légumes - 7 €
+Khachapur Original - 7,5 €
+Khachapur Pesto - 7,5 €
+Khachapur Gold - 8 €
+Khachapur Kebab - 8 €
+Khachapur Bacon - 8 €`;
 
 export const RESTOS = [
   { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne },

@@ -147,7 +147,17 @@ function smsParProduit(commandes) {
 
 // Carte de Habbet pizza, chargée en un clic comme menu du jour.
 // Les prix restent modifiables : c'est du texte, qu'on peut retoucher avant d'enregistrer le menu.
-export const CARTE_HABBET = `Pizzas classiques :
+export const CARTE_HABBET = `Khachapur :
+Khachapur Classique - 6 €
+Khachapur Féta - 7 €
+Khachapur Légumes - 7 €
+Khachapur Original - 7,5 €
+Khachapur Pesto - 7,5 €
+Khachapur Gold - 8 €
+Khachapur Kebab - 8 €
+Khachapur Bacon - 8 €
+
+Pizzas classiques :
 Pizza Fromage - 8 €
 Pizza Mozzarella - 8 €
 Pizza Anchois - 8 €
@@ -180,17 +190,7 @@ Pizza 4 viandes - 14 €
 
 Lahmaju :
 Lahmaju Classique - 4 €
-Lahmaju Original - 4,5 €
-
-Khachapur :
-Khachapur Classique - 6 €
-Khachapur Féta - 7 €
-Khachapur Légumes - 7 €
-Khachapur Original - 7,5 €
-Khachapur Pesto - 7,5 €
-Khachapur Gold - 8 €
-Khachapur Kebab - 8 €
-Khachapur Bacon - 8 €`;
+Lahmaju Original - 4,5 €`;
 
 export const RESTOS = [
   { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne, carte: '' },

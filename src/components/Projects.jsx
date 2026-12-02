@@ -17,6 +17,12 @@ const projectsData = [
     image: './image/thermique-vs-electrique.svg',
   },
   {
+    id: 18,
+    title: 'Commande du jour',
+    link: '/commande-du-jour/',
+    image: './image/commande-du-jour.svg',
+  },
+  {
     id: 14,
     title: 'Zombie Rules',
     link: '/survival-game/',

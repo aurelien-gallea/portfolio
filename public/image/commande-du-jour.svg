@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" font-family="Inter, Arial, sans-serif">
+  <rect width="400" height="240" rx="16" fill="#111113"/>
+  <text x="24" y="38" fill="#efefef" font-size="18" font-weight="700">Commande du jour</text>
+  <text x="24" y="58" fill="#6b7280" font-size="11">Mardi 2 décembre</text>
+  <g font-size="11">
+    <rect x="24" y="76" width="118" height="24" rx="12" fill="#f59e0b" fill-opacity="0.2" stroke="#fbbf24"/>
+    <text x="36" y="92" fill="#fde68a">✓ Poulet basquaise</text>
+    <rect x="150" y="76" width="74" height="24" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="162" y="92" fill="#d1d5db">+ Lasagnes</text>
+    <rect x="24" y="108" width="96" height="24" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="36" y="124" fill="#d1d5db">+ Salade César</text>
+    <rect x="128" y="108" width="96" height="24" rx="12" fill="#f59e0b" fill-opacity="0.2" stroke="#fbbf24"/>
+    <text x="140" y="124" fill="#fde68a">✓ Tarte pommes</text>
+  </g>
+  <g font-size="10">
+    <rect x="24" y="148" width="200" height="22" rx="8" fill="#ffffff" fill-opacity="0.04"/>
+    <text x="34" y="163" fill="#e5e7eb">Aurélien · Poulet, Tarte</text>
+    <rect x="24" y="176" width="200" height="22" rx="8" fill="#ffffff" fill-opacity="0.04"/>
+    <text x="34" y="191" fill="#e5e7eb">Julie · Lasagnes</text>
+    <rect x="24" y="204" width="200" height="22" rx="8" fill="#ffffff" fill-opacity="0.04"/>
+    <text x="34" y="219" fill="#e5e7eb">Marc · Salade César</text>
+  </g>
+  <g transform="translate(250 70)">
+    <rect width="126" height="156" rx="18" fill="#1f2937"/>
+    <rect x="10" y="16" width="96" height="78" rx="12" fill="#f59e0b"/>
+    <text x="20" y="36" fill="#111" font-size="9" font-weight="700">2 × Poulet</text>
+    <text x="20" y="52" fill="#111" font-size="9" font-weight="700">1 × Lasagnes</text>
+    <text x="20" y="68" fill="#111" font-size="9" font-weight="700">1 × Salade</text>
+    <text x="20" y="84" fill="#111" font-size="9">Merci !</text>
+    <rect x="10" y="118" width="106" height="26" rx="10" fill="#f59e0b"/>
+    <text x="30" y="135" fill="#111" font-size="10" font-weight="700">Envoyer SMS</text>
+  </g>
+</svg>

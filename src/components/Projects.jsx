@@ -1,7 +1,13 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import './Projects.css';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 const projectsData = [
   {
@@ -60,58 +66,100 @@ const projectsData = [
   }
 ];
 
-const ProjectCard = ({ project, index }) => {
-  const cardContent = (
-    <motion.div 
-      className="project-card"
-      style={{ textDecoration: 'none' }}
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      whileHover={{ scale: 1.03, zIndex: 10 }}
-    >
+// La lueur suit le curseur à l'intérieur de la carte
+const trackPointer = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
+const ProjectCard = ({ project }) => {
+  const external = project.link.startsWith('http');
+  const content = (
+    <>
       <div className="project-image-container">
-        <img src={project.image} alt={project.title} className="project-img" />
+        <img src={project.image} alt="" className="project-img" loading="lazy" />
       </div>
       <div className="project-info">
         <h4>{project.title}</h4>
+        <ArrowUpRight className="project-arrow" size={20} aria-hidden="true" />
       </div>
-    </motion.div>
+    </>
   );
 
-  if (project.link.startsWith('http')) {
+  if (external) {
     return (
-      <a href={project.link} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-        {cardContent}
+      <a href={project.link} target="_blank" rel="noreferrer" className="project-card" onPointerMove={trackPointer}>
+        {content}
+        <span className="visually-hidden"> (nouvel onglet)</span>
       </a>
     );
   }
 
   return (
-    <Link to={project.link} style={{ textDecoration: 'none' }}>
-      {cardContent}
+    <Link to={project.link} className="project-card" onPointerMove={trackPointer}>
+      {content}
     </Link>
   );
 };
 
 const Projects = () => {
+  const root = useRef(null);
+
+  useGSAP((context, contextSafe) => {
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      document.fonts.ready.then(contextSafe(() => {
+        const split = SplitText.create('.section-header h2', { type: 'chars', mask: 'chars' });
+        gsap.from(split.chars, {
+          yPercent: 100,
+          duration: 1.1,
+          ease: 'expo.out',
+          stagger: 0.035,
+          scrollTrigger: { trigger: '.section-header', start: 'top 85%' },
+        });
+      }));
+
+      gsap.from('.section-header .section-sub', {
+        autoAlpha: 0,
+        y: 16,
+        duration: 1,
+        ease: 'expo.out',
+        delay: 0.25,
+        scrollTrigger: { trigger: '.section-header', start: 'top 85%' },
+      });
+
+      gsap.set('.project-card', { autoAlpha: 0, y: 60, scale: 0.96 });
+      ScrollTrigger.batch('.project-card', {
+        start: 'top 92%',
+        once: true,
+        onEnter: (cards) => gsap.to(cards, {
+          autoAlpha: 1,
+          y: 0,
+          scale: 1,
+          duration: 1.1,
+          ease: 'expo.out',
+          stagger: 0.08,
+          overwrite: true,
+        }),
+      });
+    });
+  }, { scope: root });
+
   return (
-    <section id="projets" className="projects-section">
+    <section id="projets" className="projects-section" ref={root}>
       <div className="container">
-        <motion.div 
-          className="section-header"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-        >
+        <div className="section-header">
           <h2>Créations</h2>
-          <h3>Découvrez quelques-uns de mes projets</h3>
-        </motion.div>
-        
+          <div className="section-sub">
+            <h3>Découvrez quelques-uns de mes projets</h3>
+            <span className="project-count">{projectsData.length} projets</span>
+          </div>
+        </div>
+
         <div className="projects-grid">
-          {projectsData.map((project, index) => (
-            <ProjectCard key={project.id} project={project} index={index} />
+          {projectsData.map((project) => (
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       </div>

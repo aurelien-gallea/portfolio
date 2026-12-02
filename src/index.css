@@ -7,6 +7,38 @@
   --accent-hover: #ffa500;
   --glass-bg: rgba(255, 255, 255, 0.03);
   --glass-border: rgba(255, 255, 255, 0.05);
+  --text-muted: #8a8a8a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
+  --font-body: 'Inter Variable', 'Inter', 'Roboto', sans-serif;
+}
+
+/* Page d'accueil du portfolio (les autres applis gardent leurs propres styles) */
+.app-container {
+  font-family: var(--font-body);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-container ::selection {
+  background: var(--accent);
+  color: #160b00;
+}
+
+.app-container :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+html.portfolio {
+  scrollbar-color: #3a3a3a var(--bg-primary);
+  scrollbar-width: thin;
+}
+
+html.portfolio body {
+  background-color: var(--bg-primary);
 }
 
 * {

@@ -4,20 +4,24 @@ import {
   ArrowLeft, ChevronLeft, ChevronRight, Lock, LogOut, Plus, X, Pencil, Trash2, Copy, Check,
   MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2, Pizza,
 } from 'lucide-react';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/inter';
 import * as api from './api';
 import {
   aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, lireMenu, ecrireMenu,
 } from './outils';
 
 const champ =
-  'w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none transition-colors placeholder:text-gray-600 focus:border-amber-500/60';
-const carte = 'rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4 sm:p-5';
+  'w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-sm text-white outline-none transition-[border-color,box-shadow] placeholder:text-gray-600 focus:border-amber-400/70 focus:ring-4 focus:ring-amber-500/15';
+const carte =
+  'rounded-2xl border border-white/[0.07] bg-[#111] p-5 shadow-[0_24px_48px_-32px_rgba(0,0,0,0.9)] sm:p-6';
+const titre = 'm-0 text-lg font-semibold tracking-tight [font-family:var(--font-display)]';
 const bouton =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-0 px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
-const principal = `${bouton} bg-amber-500 text-black hover:bg-amber-400`;
-const secondaire = `${bouton} bg-white/5 text-gray-200 hover:bg-white/10`;
+  'inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl border-0 px-3.5 py-2 text-sm font-medium transition-[background-color,color,transform,box-shadow] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100';
+const principal = `${bouton} bg-amber-500 font-semibold text-black shadow-[0_10px_28px_-12px_rgba(245,158,11,0.7)] hover:bg-amber-400`;
+const secondaire = `${bouton} bg-white/[0.06] text-gray-200 hover:bg-white/[0.11] hover:text-white`;
 const puce =
-  'inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors';
+  'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-[background-color,border-color,color,transform] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400';
 
 const CLE_MDP = 'commande-du-jour:mdp';
 const CLE_NOM = 'commande-du-jour:nom';
@@ -40,18 +44,20 @@ const ecrireLocal = (cle, valeur) => {
 
 function Page({ children, onQuitter }) {
   return (
-    <div className="min-h-screen bg-[#0a0a0a] px-4 pb-24 pt-6 text-white sm:px-8">
-      <div className="mx-auto max-w-5xl space-y-4">
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="rounded-xl bg-white/5 p-2 text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Retour au portfolio">
+    <div className="commande-du-jour relative isolate min-h-screen overflow-hidden bg-[#0a0a0a] px-4 pb-24 pt-6 text-white antialiased [font-family:var(--font-body)] selection:bg-amber-500 selection:text-black sm:px-8 sm:pt-8">
+      <div className="pointer-events-none absolute -top-56 left-1/2 -z-10 h-[480px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,0.13),transparent)]" aria-hidden="true" />
+      <div className="mx-auto max-w-5xl space-y-5">
+        <header className="flex items-center justify-between gap-4 pb-2">
+          <div className="flex items-center gap-3.5">
+            <Link to="/" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-gray-400 transition-colors hover:bg-white/[0.11] hover:text-white" aria-label="Retour au portfolio">
               <ArrowLeft size={20} />
             </Link>
             <div>
-              <h1 className="m-0 flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-                <UtensilsCrossed className="text-amber-400" size={26} /> Commande du jour
+              <h1 className="m-0 flex items-center gap-2.5 text-2xl font-bold tracking-tight [font-family:var(--font-display)] sm:text-[2rem]">
+                <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 sm:grid text-amber-400"><UtensilsCrossed size={20} /></span>
+                Commande du jour
               </h1>
-              <p className="m-0 text-xs text-gray-500">Chacun note son repas, on envoie un seul SMS au resto</p>
+              <p className="m-0 mt-1 text-sm text-gray-500">Chacun note son repas, on envoie un seul SMS au resto</p>
             </div>
           </div>
           {onQuitter && (
@@ -103,7 +109,7 @@ function Connexion({ onConnecte }) {
   return (
     <Page>
       <form onSubmit={valider} className={`${carte} mx-auto max-w-sm space-y-3`}>
-        <p className="m-0 flex items-center gap-2 font-semibold"><Lock size={16} className="text-amber-400" /> Accès réservé à l'équipe</p>
+        <p className={`${titre} flex items-center gap-2`}><Lock size={16} className="text-amber-400" /> Accès réservé à l'équipe</p>
         <input
           type="password" className={champ} placeholder="Mot de passe" autoFocus autoComplete="current-password"
           value={mdp} onChange={(e) => setMdp(e.target.value)}
@@ -145,7 +151,7 @@ function Menu({ resto, texte, plats, choisis, onChoisir, onEnregistrer }) {
   return (
     <section className={`${carte} space-y-3`}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="m-0 text-lg font-semibold">Menu du jour</h2>
+        <h2 className={titre}>Menu du jour</h2>
         {!edition && (
           <button type="button" className={secondaire} onClick={() => setEdition(true)}><Pencil size={14} /> Modifier</button>
         )}
@@ -186,18 +192,19 @@ function Menu({ resto, texte, plats, choisis, onChoisir, onEnregistrer }) {
         <div className="space-y-3">
           {plats.length === 0 && <p className="m-0 text-sm text-gray-400">Aucun plat reconnu : écris ta commande en texte libre ci-dessous.</p>}
           {parRubrique(plats).map(([rubrique, liste]) => (
-            <div key={rubrique || '-'} className="space-y-1.5">
-              {rubrique && <p className="m-0 text-xs font-medium uppercase tracking-wide text-gray-500">{rubrique}</p>}
+            <div key={rubrique || '-'} className="space-y-2">
+              {rubrique && <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">{rubrique}</p>}
               <div className="flex flex-wrap gap-2">
                 {liste.map(({ nom, prix }) => {
                   const actif = choisis.includes(nom);
                   return (
                     <button
                       key={nom} type="button" onClick={() => onChoisir(nom)}
-                      className={`${puce} ${actif ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-white/10 bg-white/5 text-gray-200 hover:border-amber-500/40'}`}
+                      aria-pressed={actif}
+                      className={`${puce} ${actif ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-white/10 bg-white/[0.04] text-gray-200 hover:border-amber-500/50 hover:bg-amber-500/[0.06] hover:text-white'}`}
                     >
-                      {actif ? <Check size={13} /> : <Plus size={13} />} {nom}
-                      {prix != null && <span className="text-xs text-gray-500">{prixTexte(prix)}</span>}
+                      {actif ? <Check size={14} className="text-amber-300" /> : <Plus size={14} className="text-gray-500" />} {nom}
+                      {prix != null && <span className={`text-xs tabular-nums ${actif ? 'text-amber-200/70' : 'text-gray-500'}`}>{prixTexte(prix)}</span>}
                     </button>
                   );
                 })}
@@ -233,16 +240,16 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
 
   return (
     <form onSubmit={envoyer} className={`${carte} space-y-3`}>
-      <h2 className="m-0 text-lg font-semibold">Ma commande</h2>
+      <h2 className={titre}>Ma commande</h2>
       <label className="block space-y-1">
-        <span className="text-xs text-gray-400">Prénom</span>
+        <span className="text-xs font-medium text-gray-400">Prénom</span>
         <input className={champ} value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ton prénom" maxLength={40} />
       </label>
 
       <div className="space-y-1">
-        <span className="text-xs text-gray-400">Plats choisis</span>
+        <span className="text-xs font-medium text-gray-400">Plats choisis</span>
         <div className="flex min-h-[38px] flex-wrap gap-2">
-          {choisis.length === 0 && <span className="text-sm text-gray-600">Touche un plat du menu ou ajoute-le ci-dessous</span>}
+          {choisis.length === 0 && <span className="self-center text-sm text-gray-600">Touche un plat du menu ou ajoute-le ci-dessous</span>}
           {choisis.map((plat) => (
             <span key={plat} className={`${puce} cursor-default border-amber-400/50 bg-amber-500/15 text-amber-100`}>
               {plat}
@@ -262,7 +269,7 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
       </div>
 
       <label className="block space-y-1">
-        <span className="text-xs text-gray-400">Remarque (optionnel)</span>
+        <span className="text-xs font-medium text-gray-400">Remarque (optionnel)</span>
         <input className={champ} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Sans oignons, sauce à part…" maxLength={300} />
       </label>
 
@@ -277,14 +284,17 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
 function Commandes({ commandes, onModifier, onSupprimer }) {
   return (
     <section className={`${carte} space-y-3`}>
-      <h2 className="m-0 text-lg font-semibold">Commandes <span className="text-gray-500">({commandes.length})</span></h2>
+      <h2 className={`${titre} flex items-center gap-2`}>Commandes <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-xs font-semibold tabular-nums text-gray-300">{commandes.length}</span></h2>
       {commandes.length === 0 ? (
         <p className="m-0 text-sm text-gray-500">Personne n'a encore commandé.</p>
       ) : (
         <ul className="m-0 list-none space-y-2 p-0">
           {commandes.map((c) => (
-            <li key={c.id} className="flex items-start justify-between gap-3 rounded-xl bg-black/30 px-3 py-2">
-              <div className="min-w-0">
+            <li key={c.id} className="flex items-start gap-3 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2.5">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-500/15 text-sm font-semibold uppercase text-amber-300" aria-hidden="true">
+                {c.nom.trim().charAt(0)}
+              </span>
+              <div className="min-w-0 flex-1">
                 <p className="m-0 font-medium">{c.nom}</p>
                 <p className="m-0 text-sm text-gray-300">{c.plats.join(', ') || '—'}</p>
                 {c.note && <p className="m-0 text-xs italic text-gray-500">{c.note}</p>}
@@ -324,7 +334,7 @@ function Envoi({ commandes, resto, plats }) {
 
   return (
     <section className={`${carte} space-y-3`}>
-      <h2 className="m-0 text-lg font-semibold">Récap & envoi</h2>
+      <h2 className={titre}>Récap & envoi</h2>
       {commandes.length === 0 ? (
         <p className="m-0 text-sm text-gray-500">Le récapitulatif apparaîtra dès la première commande.</p>
       ) : (
@@ -337,17 +347,20 @@ function Envoi({ commandes, resto, plats }) {
             ))}
           </div>
           {total > 0 && (
-            <p className="m-0 text-sm text-gray-300">
-              Total estimé : <strong className="tabular-nums text-white">{prixTexte(total)}</strong>
-              {sansPrix > 0 && <span className="text-gray-500"> + {sansPrix} produit(s) sans prix</span>}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-white/[0.06] bg-black/30 px-4 py-3">
+              <span className="text-sm text-gray-400">Total estimé</span>
+              <span className="text-right">
+                <strong className="text-2xl font-bold tabular-nums tracking-tight text-white [font-family:var(--font-display)]">{prixTexte(total)}</strong>
+                {sansPrix > 0 && <span className="block text-xs text-gray-500">+ {sansPrix} produit(s) sans prix</span>}
+              </span>
+            </div>
           )}
           <textarea className={`${champ} min-h-[200px] font-mono text-xs`} value={texte} onChange={(e) => setModifie(e.target.value)} />
           {modifie !== null && (
             <button type="button" className={secondaire} onClick={() => setModifie(null)}><RefreshCw size={14} /> Régénérer depuis les commandes</button>
           )}
           <div className="flex flex-wrap gap-2">
-            <a href={lienSms(resto.telephone, texte)} className={`${principal} no-underline`}>
+            <a href={lienSms(resto.telephone, texte)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
               <MessageSquare size={16} /> Envoyer à {resto.nom}
             </a>
             <button type="button" className={secondaire} onClick={copier}>
@@ -365,18 +378,18 @@ function ChoixResto({ onChoisir }) {
   const [attente, setAttente] = useState(null);
   return (
     <section className={`${carte} space-y-3 text-center`}>
-      <h2 className="m-0 text-lg font-semibold">Où commande-t-on aujourd'hui ?</h2>
+      <h2 className={titre}>Où commande-t-on aujourd'hui ?</h2>
       <p className="m-0 text-sm text-gray-400">Le choix vaut pour toute l'équipe et pour toute la journée.</p>
       <div className="mx-auto grid max-w-md gap-3 sm:grid-cols-2">
         {RESTOS.map((r) => (
           <button
             key={r.id} type="button" disabled={attente !== null}
             onClick={async () => { setAttente(r.id); await onChoisir(r); setAttente(null); }}
-            className={`${bouton} flex-col border border-white/10 bg-white/5 py-5 text-white hover:border-amber-500/60 hover:bg-amber-500/10`}
+            className={`${bouton} flex-col gap-1.5 rounded-2xl border border-solid border-white/10 bg-white/[0.04] px-4 py-6 text-white hover:-translate-y-0.5 hover:border-amber-500/60 hover:bg-amber-500/10`}
           >
             {attente === r.id ? <Loader2 size={28} className="animate-spin text-amber-400" />
               : r.carte ? <Pizza size={28} className="text-amber-400" /> : <UtensilsCrossed size={28} className="text-amber-400" />}
-            <span className="text-base font-semibold">{r.nom}</span>
+            <span className="mt-1 text-base font-semibold [font-family:var(--font-display)]">{r.nom}</span>
             <span className="text-xs text-gray-500">{r.carte ? 'Carte fixe, déjà prête' : 'Menu du jour à coller'}</span>
           </button>
         ))}
@@ -395,11 +408,12 @@ ${nbCommandes} commande(s) déjà passée(s) : elles seront gardées, mais le me
     if (window.confirm(`Changer le resto du jour pour toute l'équipe ?${avertissement}`)) onChanger();
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3.5">
       <p className="m-0 flex items-center gap-2 font-medium text-amber-100">
-        {resto.carte ? <Pizza size={18} /> : <UtensilsCrossed size={18} />} Aujourd'hui : {resto.nom}
+        {resto.carte ? <Pizza size={18} className="text-amber-400" /> : <UtensilsCrossed size={18} className="text-amber-400" />}
+        <span className="text-amber-200/70">Aujourd'hui :</span> <span className="font-semibold [font-family:var(--font-display)]">{resto.nom}</span>
       </p>
-      <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-xs text-amber-200/60 underline hover:text-amber-100" onClick={changer}>
+      <button type="button" className="cursor-pointer rounded-lg border-0 bg-transparent px-2 py-1 text-xs text-amber-200/70 underline underline-offset-2 hover:text-amber-100" onClick={changer}>
         Changer de resto
       </button>
     </div>
@@ -499,13 +513,13 @@ function Journee({ mdp, onDeconnecte }) {
 
   return (
     <Page onQuitter={onDeconnecte}>
-      <div className="flex items-center justify-center gap-2">
-        <button type="button" className={`${secondaire} px-2`} onClick={() => changerJour(-1)} aria-label="Jour précédent"><ChevronLeft size={18} /></button>
-        <p className="m-0 min-w-[200px] text-center font-medium">
+      <div className="mx-auto flex max-w-md items-center justify-between gap-1 rounded-2xl border border-white/[0.07] bg-[#111] p-1.5">
+        <button type="button" className={`${secondaire} px-2.5`} onClick={() => changerJour(-1)} aria-label="Jour précédent"><ChevronLeft size={18} /></button>
+        <p className="m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center font-semibold [font-family:var(--font-display)]">
           {jourLisible(jour)}
-          {jour === aujourdhui() && <span className="ml-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs text-amber-300">aujourd'hui</span>}
+          {jour === aujourdhui() && <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-300 [font-family:var(--font-body)]">aujourd'hui</span>}
         </p>
-        <button type="button" className={`${secondaire} px-2`} onClick={() => changerJour(1)} aria-label="Jour suivant"><ChevronRight size={18} /></button>
+        <button type="button" className={`${secondaire} px-2.5`} onClick={() => changerJour(1)} aria-label="Jour suivant"><ChevronRight size={18} /></button>
       </div>
 
       {erreur && <p className="m-0 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{erreur}</p>}
@@ -520,8 +534,8 @@ function Journee({ mdp, onDeconnecte }) {
           resto={resto} nbCommandes={commandes.length}
           onChanger={() => executer(() => api.enregistrerMenu(mdp, jour, ''))}
         />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="space-y-5">
             <Menu
               resto={resto} texte={corps} plats={plats} choisis={choisis} onChoisir={basculer}
               onEnregistrer={(texte) => executer(() => api.enregistrerMenu(mdp, jour, ecrireMenu(resto, texte)))}
@@ -531,7 +545,7 @@ function Journee({ mdp, onDeconnecte }) {
               existante={existante} onEnregistrer={enregistrer}
             />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-5">
             <Commandes commandes={commandes} onModifier={modifier} onSupprimer={supprimer} />
             <Envoi commandes={commandes} resto={resto} plats={plats} />
           </div>

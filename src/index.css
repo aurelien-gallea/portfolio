@@ -37,6 +37,15 @@ html.portfolio {
   scrollbar-width: thin;
 }
 
+/* Commande du jour : le reset Tailwind est désactivé, on rend aux classes `border` un trait visible.
+   :where() garde une spécificité nulle pour que les utilitaires gardent la main. */
+:where(.commande-du-jour) *,
+:where(.commande-du-jour) *::before,
+:where(.commande-du-jour) *::after {
+  border-width: 0;
+  border-style: solid;
+}
+
 html.portfolio body {
   background-color: var(--bg-primary);
 }

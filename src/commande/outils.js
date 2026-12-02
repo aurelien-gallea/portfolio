@@ -91,16 +91,18 @@ export function totaux(commandes) {
   return [...compte.values()].sort((a, b) => b.nombre - a.nombre || a.nom.localeCompare(b.nom, 'fr'));
 }
 
-// SMS au resto : une puce par personne, « - Prénom : plat + dessert + boisson »
+const LIVRAISON = 'Transcausse 22 rue Gaston castel';
+
+// SMS au resto : une puce par personne, « * Prénom : plat + dessert + boisson »
 export function recapitulatif(commandes) {
   if (!commandes.length) return '';
-  const lignes = ['Bonjour, voici notre commande pour ce midi :', ''];
+  const lignes = [`Bonjour, livraison pour ${LIVRAISON}.`, '', 'Commande:', ''];
   for (const c of commandes) {
     const plats = (c.plats || []).join(' + ');
     const contenu = [plats, c.note && (plats ? `(${c.note})` : c.note)].filter(Boolean).join(' ');
-    lignes.push(`- ${c.nom} : ${contenu || '—'}`);
+    lignes.push(`* ${c.nom} : ${contenu || '—'}`);
   }
-  lignes.push('', 'Merci !');
+  lignes.push('', 'Merci à vous.');
   return lignes.join('\n');
 }
 

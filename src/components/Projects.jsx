@@ -5,6 +5,12 @@ import './Projects.css';
 
 const projectsData = [
   {
+    id: 18,
+    title: 'Commande du jour',
+    link: '/commande-du-jour/',
+    image: './image/commande-du-jour.svg',
+  },
+  {
     id: 15,
     title: 'Mon Budget',
     link: '/budget/',
@@ -15,12 +21,6 @@ const projectsData = [
     title: 'Thermique ou électrique ?',
     link: '/thermique-vs-electrique/',
     image: './image/thermique-vs-electrique.svg',
-  },
-  {
-    id: 18,
-    title: 'Commande du jour',
-    link: '/commande-du-jour/',
-    image: './image/commande-du-jour.svg',
   },
   {
     id: 14,

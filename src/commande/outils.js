@@ -35,9 +35,12 @@ export function extrairePlats(texte) {
       .trim();
     if (!ligne) continue;
 
-    // « Plats : » seul sur sa ligne -> nouvelle rubrique
-    if (/^[^:]{2,30}:$/.test(ligne)) {
-      rubrique = majuscule(ligne.slice(0, -1).trim());
+    // « En dessert : » seul sur sa ligne -> nouvelle rubrique ; « Bonjour aujourd'hui nous avons : » -> Plats
+    if (/^[^:]{2,40}:$/.test(ligne)) {
+      const titre = ligne.slice(0, -1).trim();
+      rubrique = SALUTATIONS.test(titre) || /nous avons|au menu/i.test(titre)
+        ? 'Plats'
+        : majuscule(titre.replace(/^(en|les|le|la|pour le|pour les|côté)\s+/i, ''));
       continue;
     }
     let ligneRubrique = rubrique;
@@ -63,8 +66,14 @@ export function extrairePlats(texte) {
       plats.push({ rubrique: ligneRubrique, nom });
     }
   }
+  // Le resto n'annonce pas les boissons : on propose les habituelles
+  if (plats.length && !plats.some((p) => /boisson/i.test(p.rubrique))) {
+    for (const nom of BOISSONS) if (!vus.has(cle(nom))) plats.push({ rubrique: 'Boissons', nom });
+  }
   return plats;
 }
+
+const BOISSONS = ['Eau plate', 'Eau gazeuse', 'Coca', 'Coca zéro'];
 
 // Regroupe les plats par rubrique pour l'affichage
 export function parRubrique(plats) {

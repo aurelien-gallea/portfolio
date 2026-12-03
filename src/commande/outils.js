@@ -208,7 +208,7 @@ Lahmaju Original - 4,5 €`;
 
 export const RESTOS = [
   { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne, carte: '', boissons: [...BOISSONS, 'Ice tea', 'San Pellegrino fruit'] },
-  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: BOISSONS },
+  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: ['Coca', 'Ice tea', 'Perrier', 'Eau plate'] },
 ];
 
 // Le resto du jour est rangé en première ligne du menu enregistré (« #resto:habbet ») :

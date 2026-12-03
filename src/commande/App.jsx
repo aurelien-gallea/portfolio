@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Lock, LogOut, Plus, X, Pencil, Trash2, Copy, Check,
-  MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2, Pizza,
+  MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2, Pizza, Minus,
 } from 'lucide-react';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/inter';
 import * as api from './api';
 import {
-  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, lireMenu, ecrireMenu,
+  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, lireMenu, ecrireMenu, regrouper, platsTexte,
 } from './outils';
 
 const champ =
@@ -25,6 +25,9 @@ const puce =
 
 const CLE_MDP = 'commande-du-jour:mdp';
 const CLE_NOM = 'commande-du-jour:nom';
+const MAX_PLATS = 15; // limite fixée côté base
+const boutonQuantite =
+  'inline-flex cursor-pointer items-center rounded-full border-0 bg-black/30 p-1 text-amber-200/80 hover:bg-black/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40';
 
 const lireLocal = (cle) => {
   try {
@@ -169,7 +172,7 @@ function Menu({ resto, texte, plats, choisis, onChoisir, onEnregistrer }) {
             onChange={(e) => setBrouillon(e.target.value)} placeholder={'Entrée : salade de chèvre chaud\nPlat : poulet basquaise / lasagnes\nDessert : tarte aux pommes'}
           />
           {brouillon.trim() && (
-            <p className="m-0 text-xs text-gray-500">{extrairePlats(brouillon).length} plat(s) reconnu(s)</p>
+            <p className="m-0 text-xs text-gray-500">{extrairePlats(brouillon, []).length} plat(s) reconnu(s)</p>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={principal} onClick={enregistrer} disabled={attente}>
@@ -225,9 +228,15 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
   const [autre, setAutre] = useState('');
   const [attente, setAttente] = useState(false);
 
+  const ajouterUn = (plat) => choisis.length < MAX_PLATS && setChoisis([...choisis, plat]);
+  const retirerUn = (plat) => {
+    const i = choisis.lastIndexOf(plat);
+    setChoisis(choisis.filter((_, j) => j !== i));
+  };
+
   const ajouterAutre = () => {
     const plat = autre.trim();
-    if (plat && !choisis.includes(plat)) setChoisis([...choisis, plat]);
+    if (plat && choisis.length < MAX_PLATS) setChoisis([...choisis, plat]);
     setAutre('');
   };
 
@@ -250,11 +259,14 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
         <span className="text-xs font-medium text-gray-400">Plats choisis</span>
         <div className="flex min-h-[38px] flex-wrap gap-2">
           {choisis.length === 0 && <span className="self-center text-sm text-gray-600">Touche un plat du menu ou ajoute-le ci-dessous</span>}
-          {choisis.map((plat) => (
-            <span key={plat} className={`${puce} cursor-default border-amber-400/50 bg-amber-500/15 text-amber-100`}>
-              {plat}
-              <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-amber-200/70 hover:text-white" onClick={() => setChoisis(choisis.filter((p) => p !== plat))} aria-label={`Retirer ${plat}`}>
-                <X size={14} />
+          {regrouper(choisis).map(({ nom: plat, nombre }) => (
+            <span key={plat} className={`${puce} cursor-default gap-1.5 border-amber-400/50 bg-amber-500/15 text-amber-100`}>
+              <button type="button" className={boutonQuantite} onClick={() => retirerUn(plat)} aria-label={nombre > 1 ? `Un ${plat} de moins` : `Retirer ${plat}`}>
+                {nombre > 1 ? <Minus size={12} /> : <X size={12} />}
+              </button>
+              {nombre > 1 && <strong className="tabular-nums">{nombre} ×</strong>} {plat}
+              <button type="button" className={boutonQuantite} onClick={() => ajouterUn(plat)} disabled={choisis.length >= MAX_PLATS} aria-label={`Un ${plat} de plus`}>
+                <Plus size={12} />
               </button>
             </span>
           ))}
@@ -296,7 +308,7 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="m-0 font-medium">{c.nom}</p>
-                <p className="m-0 text-sm text-gray-300">{c.plats.join(', ') || '—'}</p>
+                <p className="m-0 text-sm text-gray-300">{platsTexte(c.plats, ', ') || '—'}</p>
                 {c.note && <p className="m-0 text-xs italic text-gray-500">{c.note}</p>}
               </div>
               <div className="flex shrink-0 gap-1">
@@ -453,7 +465,7 @@ function Journee({ mdp, onDeconnecte }) {
 
   const commandes = donnees?.jour === jour ? donnees.commandes : [];
   const { resto, corps } = useMemo(() => lireMenu(donnees?.menu), [donnees?.menu]);
-  const plats = useMemo(() => extrairePlats(corps), [corps]);
+  const plats = useMemo(() => extrairePlats(corps, resto?.boissons), [corps, resto]);
   const existante = commandes.find((c) => c.nom.trim().toLowerCase() === nom.trim().toLowerCase());
 
   // Reprend la commande déjà passée sous ce prénom ; repart de zéro quand on quitte le prénom d'une commande existante

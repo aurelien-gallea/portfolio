@@ -22,7 +22,7 @@ const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
 const SALUTATIONS = /^(bonjour|bonsoir|hello|salut|coucou|merci|bonne|bon app|voici|aujourd|ce midi|a bientot|à bientôt|n'h[ée]sitez|commande|réservation)/i;
 
 // Transforme le message WhatsApp du menu en liste de plats, rangés par rubrique quand il y en a
-export function extrairePlats(texte) {
+export function extrairePlats(texte, boissons = BOISSONS) {
   const plats = [];
   const vus = new Set();
   let rubrique = '';
@@ -70,12 +70,26 @@ export function extrairePlats(texte) {
   }
   // Le resto n'annonce pas les boissons : on propose les habituelles
   if (plats.length && !plats.some((p) => /boisson/i.test(p.rubrique))) {
-    for (const nom of BOISSONS) if (!vus.has(cle(nom))) plats.push({ rubrique: 'Boissons', nom });
+    for (const nom of boissons) if (!vus.has(cle(nom))) plats.push({ rubrique: 'Boissons', nom });
   }
   return plats;
 }
 
 const BOISSONS = ['Eau plate', 'Eau gazeuse', 'Coca', 'Coca zéro'];
+
+// Un plat commandé plusieurs fois est répété dans la liste : on le regroupe pour l'affichage
+export function regrouper(plats = []) {
+  const groupes = [];
+  for (const nom of plats) {
+    const g = groupes.find((x) => x.nom === nom);
+    if (g) g.nombre += 1;
+    else groupes.push({ nom, nombre: 1 });
+  }
+  return groupes;
+}
+
+export const platsTexte = (plats, separateur) =>
+  regrouper(plats).map((g) => (g.nombre > 1 ? `${g.nombre} x ${g.nom}` : g.nom)).join(separateur);
 
 // Regroupe les plats par rubrique pour l'affichage
 export function parRubrique(plats) {
@@ -125,7 +139,7 @@ const LIVRAISON = 'Transcausse 22 rue Gaston castel';
 function smsParPersonne(commandes) {
   const lignes = [`Bonjour, livraison pour ${LIVRAISON}.`, '', 'Commande:', ''];
   for (const c of commandes) {
-    const plats = (c.plats || []).join(' + ');
+    const plats = platsTexte(c.plats, ' + ');
     const contenu = [plats, c.note && (plats ? `(${c.note})` : c.note)].filter(Boolean).join(' ');
     lignes.push(`* ${c.nom} : ${contenu || '—'}`);
   }
@@ -193,8 +207,8 @@ Lahmaju Classique - 4 €
 Lahmaju Original - 4,5 €`;
 
 export const RESTOS = [
-  { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne, carte: '' },
-  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET },
+  { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne, carte: '', boissons: [...BOISSONS, 'Ice tea', 'San Pellegrino fruit'] },
+  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: BOISSONS },
 ];
 
 // Le resto du jour est rangé en première ligne du menu enregistré (« #resto:habbet ») :

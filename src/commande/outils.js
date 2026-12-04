@@ -214,6 +214,10 @@ export const RESTOS = [
   { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: ['Coca', 'Coca zéro', 'Ice tea', 'Perrier', 'Eau plate'] },
 ];
 
+// « 11h42 », heure de Paris
+export const heure = (date) =>
+  new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h');
+
 export const memeNom = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 export function recapitulatif(commandes, resto = RESTOS[0]) {

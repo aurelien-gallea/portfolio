@@ -23,3 +23,8 @@ update public.repas_reglages set mdp_hash = extensions.crypt('nouveau-mdp', exte
 
 Exécuter une fois `migration-equipes-par-resto.sql` dans le SQL Editor : chaque resto a alors, chaque jour,
 son menu, sa personne qui passe la commande et ses commandes. Les commandes déjà saisies sont reprises.
+
+## Commande envoyée (décembre 2026)
+
+Exécuter une fois `migration-commande-envoyee.sql` : quand le SMS part, toute l'équipe voit
+« Commande passée à 11h42 par … » sur l'onglet du resto.

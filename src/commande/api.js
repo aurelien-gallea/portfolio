@@ -41,3 +41,5 @@ export const commander = (mdp, jour, resto, nom, plats, note) => rpc('repas_comm
 export const supprimer = (mdp, id) => rpc('repas_supprimer', { mdp, id });
 // Renvoie la personne qui s'occupe de la commande après l'appel (qui = '' : on laisse la main)
 export const responsable = (mdp, jour, resto, qui, forcer = false) => rpc('repas_responsable', { mdp, jour, resto, qui, forcer });
+// Le SMS est parti (envoye = true) ou finalement pas : l'heure est celle du serveur
+export const envoye = (mdp, jour, resto, qui, envoye) => rpc('repas_envoye', { mdp, jour, resto, qui, envoye });

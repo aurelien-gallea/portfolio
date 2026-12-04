@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Lock, LogOut, Plus, X, Pencil, Trash2, Copy, Check,
-  MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2, Pizza, Minus, Hand,
+  MessageSquare, RefreshCw, UtensilsCrossed, ClipboardPaste, Loader2, Pizza, Minus, Hand, Send,
 } from 'lucide-react';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/inter';
 import * as api from './api';
 import {
-  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, regrouper, platsTexte, memeNom,
+  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, regrouper, platsTexte, memeNom, heure,
 } from './outils';
 
 const champ =
@@ -224,7 +224,7 @@ function Menu({ resto, texte, plats, choisis, onChoisir, onEnregistrer }) {
   );
 }
 
-function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante, autres, resto, onEnregistrer }) {
+function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante, autres, resto, envoi, onEnregistrer }) {
   const [autre, setAutre] = useState('');
   const [attente, setAttente] = useState(false);
 
@@ -291,6 +291,11 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
         <input className={champ} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Sans oignons, sauce à part…" maxLength={300} />
       </label>
 
+      {envoi && (
+        <p className="m-0 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          La commande {resto.nom} est partie à <strong>{heure(envoi.le)}</strong> : ce que tu changes maintenant n'y sera pas{envoi.par ? <>, préviens <strong>{envoi.par}</strong></> : ''}.
+        </p>
+      )}
       <button type="submit" className={`${principal} w-full`} disabled={attente || !nom.trim() || (choisis.length === 0 && !note.trim())}>
         {attente ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
         {existante ? 'Mettre à jour ma commande' : 'Valider ma commande'}
@@ -299,7 +304,7 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
   );
 }
 
-function Commandes({ commandes, onModifier, onSupprimer }) {
+function Commandes({ commandes, envoyeLe, onModifier, onSupprimer }) {
   return (
     <section className={`${carte} space-y-3`}>
       <h2 className={`${titre} flex items-center gap-2`}>Commandes <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-xs font-semibold tabular-nums text-gray-300">{commandes.length}</span></h2>
@@ -313,7 +318,12 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
                 {c.nom.trim().charAt(0)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="m-0 font-medium">{c.nom}</p>
+                <p className="m-0 flex flex-wrap items-center gap-2 font-medium">
+                  {c.nom}
+                  {envoyeLe && c.maj_le && new Date(c.maj_le) > new Date(envoyeLe) && (
+                    <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300">après l'envoi</span>
+                  )}
+                </p>
                 <p className="m-0 text-sm text-gray-300">{platsTexte(c.plats, ', ') || '—'}</p>
                 {c.note && <p className="m-0 text-xs italic text-gray-500">{c.note}</p>}
               </div>
@@ -329,7 +339,7 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
   );
 }
 
-function Envoi({ commandes, resto, plats, responsable, moi, onPrendre }) {
+function Envoi({ commandes, resto, plats, responsable, moi, envoyeLe, envoyePar, onPrendre, onEnvoye }) {
   const [modifie, setModifie] = useState(null);
   const [copie, setCopie] = useState(false);
   const [prise, setPrise] = useState(false);
@@ -374,7 +384,17 @@ function Envoi({ commandes, resto, plats, responsable, moi, onPrendre }) {
               </span>
             </div>
           )}
-          {responsable && !moi && (
+          {envoyeLe && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+              <span><Send size={14} className="mr-1 inline align-[-2px]" /> Commande passée à <strong>{heure(envoyeLe)}</strong>{envoyePar && <> par <strong>{envoyePar}</strong></>}.</span>
+              {moi && (
+                <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-xs text-emerald-300/70 underline underline-offset-2 hover:text-emerald-200" onClick={() => onEnvoye(false)}>
+                  Pas partie finalement
+                </button>
+              )}
+            </div>
+          )}
+          {!envoyeLe && responsable && !moi && (
             <p className="m-0 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
               <Hand size={14} className="mr-1 inline align-[-2px]" /> C'est <strong>{responsable}</strong> qui envoie la commande aujourd'hui.
             </p>
@@ -402,8 +422,8 @@ function Envoi({ commandes, resto, plats, responsable, moi, onPrendre }) {
               </button>
             )}
             {moi ? (
-              <a href={lienSms(resto.telephone, texte)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
-                <MessageSquare size={16} /> Envoyer à {resto.nom}
+              <a href={lienSms(resto.telephone, texte)} onClick={() => onEnvoye(true)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
+                <MessageSquare size={16} /> {envoyeLe ? 'Renvoyer' : 'Envoyer'} à {resto.nom}
               </a>
             ) : (
               <button type="button" className={`${principal} flex-1 sm:flex-none`} disabled title="Prends la main pour envoyer">
@@ -425,9 +445,9 @@ function Onglets({ actif, onChoisir, infos }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2" role="tablist" aria-label="Restos">
       {RESTOS.map((r) => {
-        const { equipe, responsable, jeCommande } = infos(r.id);
+        const { equipe, responsable, jeCommande, envoyeLe } = infos(r.id);
         const selection = r.id === actif;
-        const orphelin = equipe.length > 0 && !responsable; // des commandes, mais personne pour envoyer
+        const orphelin = equipe.length > 0 && !responsable && !envoyeLe; // des commandes, mais personne pour envoyer
         return (
           <button
             key={r.id} type="button" role="tab" aria-selected={selection} onClick={() => onChoisir(r.id)}
@@ -435,7 +455,7 @@ function Onglets({ actif, onChoisir, infos }) {
               ? 'bg-amber-500/[0.12] text-white'
               : 'bg-[#111] text-gray-300 hover:text-white'} ${orphelin
               ? 'border-red-400/70 shadow-[0_0_0_3px_rgba(248,113,113,0.15)]'
-              : selection ? 'border-amber-400/70' : 'border-white/[0.07] hover:border-amber-500/40'}`}
+              : envoyeLe ? 'border-emerald-400/50' : selection ? 'border-amber-400/70' : 'border-white/[0.07] hover:border-amber-500/40'}`}
           >
             <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${selection ? 'bg-amber-500 text-black' : 'bg-white/[0.06] text-amber-400'}`}>
               {r.carte ? <Pizza size={20} /> : <UtensilsCrossed size={20} />}
@@ -449,6 +469,11 @@ function Onglets({ actif, onChoisir, infos }) {
                 {equipe.length ? `${equipe.length} pers. : ${equipe.join(', ')}` : 'Personne pour l’instant'}
                 {responsable && ` · envoi : ${responsable}`}
               </span>
+              {envoyeLe && (
+                <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  <Send size={11} /> Commande passée à {heure(envoyeLe)}
+                </span>
+              )}
               {orphelin && (
                 <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -467,13 +492,21 @@ function Onglets({ actif, onChoisir, infos }) {
 }
 
 // Une seule personne passe la commande : on l'annonce pour éviter les doublons
-function Responsable({ resto, responsable, moi, onPrendre, onLacher }) {
+function Responsable({ resto, responsable, moi, envoyeLe, envoyePar, onPrendre, onLacher }) {
   const [attente, setAttente] = useState(false);
   const agir = async (action) => {
     setAttente(true);
     await action();
     setAttente(false);
   };
+  if (envoyeLe) {
+    return (
+      <div className="flex items-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.08] px-4 py-3 text-sm text-emerald-100" role="status">
+        <Send size={16} className="shrink-0 text-emerald-400" />
+        <span>Commande {resto.nom} passée à <strong>{heure(envoyeLe)}</strong>{envoyePar && <> par <strong>{envoyePar}</strong></>}.</span>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.07] bg-[#111] px-4 py-3">
       <p className="m-0 flex items-center gap-2 text-sm">
@@ -589,14 +622,15 @@ function Journee({ mdp, onDeconnecte }) {
   };
   const resto = RESTOS.find((r) => r.id === onglet) || (pret ? RESTOS.find((r) => r.id === parDefaut()) : null) || RESTOS[0];
 
-  const ligne = (id) => (pret ? donnees.restos.find((m) => m.resto === id) : null) || { menu: '', responsable: '' };
+  const ligne = (id) => (pret ? donnees.restos.find((m) => m.resto === id) : null) || { menu: '', responsable: '', envoye_le: null, envoye_par: '' };
   const infos = (id) => ({
     equipe: commandes.filter((c) => c.resto === id).map((c) => c.nom),
     responsable: ligne(id).responsable,
     jeCommande: mesCommandes.some((c) => c.resto === id),
+    envoyeLe: ligne(id).envoye_le,
   });
 
-  const { responsable } = ligne(resto.id);
+  const { responsable, envoye_le: envoyeLe, envoye_par: envoyePar } = ligne(resto.id);
   const corps = ligne(resto.id).menu || resto.carte; // Habbet : la carte fixe tant que personne ne l'a retouchée
   const moi = Boolean(responsable) && memeNom(responsable, nom);
   const plats = useMemo(() => extrairePlats(corps, resto.boissons), [corps, resto]);
@@ -657,6 +691,9 @@ function Journee({ mdp, onDeconnecte }) {
   };
 
   const lacher = () => executer(() => api.responsable(mdp, jour, resto.id, '', true));
+
+  // Le lien SMS s'ouvre : on prévient tout le monde que la commande est partie
+  const marquerEnvoye = (envoye) => executer(() => api.envoye(mdp, jour, resto.id, nom.trim(), envoye));
 
   const basculer = (plat) => setChoisis((liste) => (liste.includes(plat) ? liste.filter((p) => p !== plat) : [...liste, plat]));
 
@@ -726,7 +763,7 @@ function Journee({ mdp, onDeconnecte }) {
       ) : (
         <>
         <Onglets actif={resto.id} onChoisir={choisirOnglet} infos={infos} />
-        <Responsable resto={resto} responsable={responsable} moi={moi} onPrendre={prendre} onLacher={lacher} />
+        <Responsable resto={resto} responsable={responsable} moi={moi} envoyeLe={envoyeLe} envoyePar={envoyePar} onPrendre={prendre} onLacher={lacher} />
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-5">
             <Menu
@@ -737,11 +774,15 @@ function Journee({ mdp, onDeconnecte }) {
             <MaCommande
               nom={nom} setNom={setNom} choisis={choisis} setChoisis={setChoisis} note={note} setNote={setNote}
               existante={existante} autres={autres} resto={resto} onEnregistrer={enregistrer}
+              envoi={envoyeLe ? { le: envoyeLe, par: memeNom(envoyePar, nom) ? '' : envoyePar } : null}
             />
           </div>
           <div className="space-y-5">
-            <Commandes commandes={commandesResto} onModifier={modifier} onSupprimer={supprimer} />
-            <Envoi commandes={commandesResto} resto={resto} plats={plats} responsable={responsable} moi={moi} onPrendre={prendre} />
+            <Commandes commandes={commandesResto} envoyeLe={envoyeLe} onModifier={modifier} onSupprimer={supprimer} />
+            <Envoi
+              commandes={commandesResto} resto={resto} plats={plats} responsable={responsable} moi={moi}
+              envoyeLe={envoyeLe} envoyePar={envoyePar} onPrendre={prendre} onEnvoye={marquerEnvoye}
+            />
           </div>
         </div>
         </>

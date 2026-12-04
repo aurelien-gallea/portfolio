@@ -158,6 +158,7 @@ function smsParProduit(commandes) {
     const plats = platsTexte(c.plats, ' + ');
     lignes.push(`* ${plats ? `${plats} (${c.note})` : c.note}`);
   }
+  lignes.push('', 'Merci à vous.');
   return lignes;
 }
 

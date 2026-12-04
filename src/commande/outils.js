@@ -150,7 +150,7 @@ function smsParPersonne(commandes) {
 // Habbet pizza : les produits et leur nombre. Une commande avec remarque reste à part,
 // sur sa propre ligne avec ses produits, pour que le « supplément œuf » ne s'applique qu'à elle.
 function smsParProduit(commandes) {
-  const lignes = ['Commande pour Transcausse', ''];
+  const lignes = ['Bonjour, commande pour Transcausse', ''];
   const sansNote = commandes.filter((c) => !c.note);
   const avecNote = commandes.filter((c) => c.note);
   for (const t of totaux(sansNote)) lignes.push(`* ${t.nombre} x ${t.nom}`);

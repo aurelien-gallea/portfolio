@@ -427,12 +427,15 @@ function Onglets({ actif, onChoisir, infos }) {
       {RESTOS.map((r) => {
         const { equipe, responsable, jeCommande } = infos(r.id);
         const selection = r.id === actif;
+        const orphelin = equipe.length > 0 && !responsable; // des commandes, mais personne pour envoyer
         return (
           <button
             key={r.id} type="button" role="tab" aria-selected={selection} onClick={() => onChoisir(r.id)}
-            className={`${bouton} justify-start gap-3 rounded-2xl border border-solid px-4 py-3 text-left ${selection
-              ? 'border-amber-400/70 bg-amber-500/[0.12] text-white'
-              : 'border-white/[0.07] bg-[#111] text-gray-300 hover:border-amber-500/40 hover:text-white'}`}
+            className={`${bouton} relative justify-start gap-3 rounded-2xl border border-solid px-4 py-3 text-left ${selection
+              ? 'bg-amber-500/[0.12] text-white'
+              : 'bg-[#111] text-gray-300 hover:text-white'} ${orphelin
+              ? 'border-red-400/70 shadow-[0_0_0_3px_rgba(248,113,113,0.15)]'
+              : selection ? 'border-amber-400/70' : 'border-white/[0.07] hover:border-amber-500/40'}`}
           >
             <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${selection ? 'bg-amber-500 text-black' : 'bg-white/[0.06] text-amber-400'}`}>
               {r.carte ? <Pizza size={20} /> : <UtensilsCrossed size={20} />}
@@ -446,6 +449,15 @@ function Onglets({ actif, onChoisir, infos }) {
                 {equipe.length ? `${equipe.length} pers. : ${equipe.join(', ')}` : 'Personne pour l’instant'}
                 {responsable && ` · envoi : ${responsable}`}
               </span>
+              {orphelin && (
+                <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" />
+                  </span>
+                  Personne pour envoyer la commande
+                </span>
+              )}
             </span>
           </button>
         );

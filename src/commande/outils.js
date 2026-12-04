@@ -147,14 +147,16 @@ function smsParPersonne(commandes) {
   return lignes;
 }
 
-// Habbet pizza : juste les produits et leur nombre
+// Habbet pizza : les produits et leur nombre. Une commande avec remarque reste à part,
+// sur sa propre ligne avec ses produits, pour que le « supplément œuf » ne s'applique qu'à elle.
 function smsParProduit(commandes) {
   const lignes = ['Commande pour Transcausse', ''];
-  for (const t of totaux(commandes)) lignes.push(`* ${t.nombre} x ${t.nom}`);
-  const notes = commandes.filter((c) => c.note);
-  if (notes.length) {
-    lignes.push('', 'Remarques :');
-    for (const c of notes) lignes.push(`* ${c.note}`);
+  const sansNote = commandes.filter((c) => !c.note);
+  const avecNote = commandes.filter((c) => c.note);
+  for (const t of totaux(sansNote)) lignes.push(`* ${t.nombre} x ${t.nom}`);
+  for (const c of avecNote) {
+    const plats = platsTexte(c.plats, ' + ');
+    lignes.push(`* ${plats ? `${plats} (${c.note})` : c.note}`);
   }
   return lignes;
 }
@@ -208,7 +210,7 @@ Lahmaju Original - 4,5 €`;
 
 export const RESTOS = [
   { id: 'quanta', nom: 'Quanta café', telephone: '0649800067', format: smsParPersonne, carte: '', boissons: [...BOISSONS, 'Ice tea', 'San Pellegrino fruit'] },
-  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: ['Coca', 'Ice tea', 'Perrier', 'Eau plate'] },
+  { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: ['Coca', 'Coca zéro', 'Ice tea', 'Perrier', 'Eau plate'] },
 ];
 
 // Le resto du jour est rangé en première ligne du menu enregistré (« #resto:habbet ») :

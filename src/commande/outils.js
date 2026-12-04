@@ -214,31 +214,6 @@ export const RESTOS = [
   { id: 'habbet', nom: 'Habbet pizza', telephone: '0695215218', format: smsParProduit, carte: CARTE_HABBET, boissons: ['Coca', 'Coca zéro', 'Ice tea', 'Perrier', 'Eau plate'] },
 ];
 
-// Le resto du jour et la personne qui passe la commande sont rangés en tête du menu enregistré
-// (« #resto:habbet », « #responsable:Aurélien ») : tout le monde les voit sans changer la base de données.
-const ENTETE = /^#(resto|responsable):([^\r\n]*)(?:\r?\n|$)/;
-
-export function lireMenu(texte = '') {
-  let reste = String(texte || '');
-  const infos = {};
-  let m;
-  while ((m = reste.match(ENTETE))) {
-    infos[m[1]] = m[2].trim();
-    reste = reste.slice(m[0].length);
-  }
-  if (infos.resto) {
-    return { resto: RESTOS.find((r) => r.id === infos.resto) || null, corps: reste, responsable: infos.responsable || '' };
-  }
-  // menus enregistrés avant le choix du resto : on le devine
-  if (!texte) return { resto: null, corps: '', responsable: '' };
-  return { resto: RESTOS.find((r) => r.id === (/pizza|khachapur/i.test(texte) ? 'habbet' : 'quanta')), corps: texte, responsable: '' };
-}
-
-export const ecrireMenu = (resto, corps = '', responsable = '') => {
-  const qui = String(responsable || '').replace(/[\r\n]+/g, ' ').trim();
-  return `#resto:${resto.id}\n${qui ? `#responsable:${qui}\n` : ''}${corps}`;
-};
-
 export const memeNom = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 export function recapitulatif(commandes, resto = RESTOS[0]) {

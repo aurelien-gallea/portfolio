@@ -8,7 +8,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/inter';
 import * as api from './api';
 import {
-  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, lireMenu, ecrireMenu, regrouper, platsTexte, memeNom,
+  aujourdhui, decaler, jourLisible, extrairePlats, parRubrique, totaux, recapitulatif, lienSms, RESTOS, prixTexte, totalEstime, regrouper, platsTexte, memeNom,
 } from './outils';
 
 const champ =
@@ -60,7 +60,7 @@ function Page({ children, onQuitter }) {
                 <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 sm:grid text-amber-400"><UtensilsCrossed size={20} /></span>
                 Commande du jour
               </h1>
-              <p className="m-0 mt-1 text-sm text-gray-500">Chacun note son repas, on envoie un seul SMS au resto</p>
+              <p className="m-0 mt-1 text-sm text-gray-500">Une équipe par resto, chacun note son repas, un seul SMS par resto</p>
             </div>
           </div>
           {onQuitter && (
@@ -224,7 +224,7 @@ function Menu({ resto, texte, plats, choisis, onChoisir, onEnregistrer }) {
   );
 }
 
-function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante, onEnregistrer }) {
+function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante, autres, resto, onEnregistrer }) {
   const [autre, setAutre] = useState('');
   const [attente, setAttente] = useState(false);
 
@@ -249,7 +249,13 @@ function MaCommande({ nom, setNom, choisis, setChoisis, note, setNote, existante
 
   return (
     <form onSubmit={envoyer} className={`${carte} space-y-3`}>
-      <h2 className={titre}>Ma commande</h2>
+      <h2 className={titre}>Ma commande chez {resto.nom}</h2>
+      {autres.length > 0 && (
+        <p className="m-0 rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-gray-400">
+          Tu as aussi commandé chez {autres.map((c) => RESTOS.find((r) => r.id === c.resto)?.nom || c.resto).join(' et ')} :{' '}
+          {autres.map((c) => platsTexte(c.plats, ', ')).join(' / ')}
+        </p>
+      )}
       <label className="block space-y-1">
         <span className="text-xs font-medium text-gray-400">Prénom</span>
         <input className={champ} value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ton prénom" maxLength={40} />
@@ -414,55 +420,42 @@ function Envoi({ commandes, resto, plats, responsable, moi, onPrendre }) {
   );
 }
 
-// Premier geste de la journée : le resto, le même pour tout le monde
-function ChoixResto({ onChoisir }) {
-  const [attente, setAttente] = useState(null);
+// Un onglet par resto : chacun montre son équipe et qui s'occupe de la commande
+function Onglets({ actif, onChoisir, infos }) {
   return (
-    <section className={`${carte} space-y-3 text-center`}>
-      <h2 className={titre}>Où commande-t-on aujourd'hui ?</h2>
-      <p className="m-0 text-sm text-gray-400">Le choix vaut pour toute l'équipe et pour toute la journée.</p>
-      <div className="mx-auto grid max-w-md gap-3 sm:grid-cols-2">
-        {RESTOS.map((r) => (
+    <div className="grid gap-2 sm:grid-cols-2" role="tablist" aria-label="Restos">
+      {RESTOS.map((r) => {
+        const { equipe, responsable, jeCommande } = infos(r.id);
+        const selection = r.id === actif;
+        return (
           <button
-            key={r.id} type="button" disabled={attente !== null}
-            onClick={async () => { setAttente(r.id); await onChoisir(r); setAttente(null); }}
-            className={`${bouton} flex-col gap-1.5 rounded-2xl border border-solid border-white/10 bg-white/[0.04] px-4 py-6 text-white hover:-translate-y-0.5 hover:border-amber-500/60 hover:bg-amber-500/10`}
+            key={r.id} type="button" role="tab" aria-selected={selection} onClick={() => onChoisir(r.id)}
+            className={`${bouton} justify-start gap-3 rounded-2xl border border-solid px-4 py-3 text-left ${selection
+              ? 'border-amber-400/70 bg-amber-500/[0.12] text-white'
+              : 'border-white/[0.07] bg-[#111] text-gray-300 hover:border-amber-500/40 hover:text-white'}`}
           >
-            {attente === r.id ? <Loader2 size={28} className="animate-spin text-amber-400" />
-              : r.carte ? <Pizza size={28} className="text-amber-400" /> : <UtensilsCrossed size={28} className="text-amber-400" />}
-            <span className="mt-1 text-base font-semibold [font-family:var(--font-display)]">{r.nom}</span>
-            <span className="text-xs text-gray-500">{r.carte ? 'Carte fixe, déjà prête' : 'Menu du jour à coller'}</span>
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${selection ? 'bg-amber-500 text-black' : 'bg-white/[0.06] text-amber-400'}`}>
+              {r.carte ? <Pizza size={20} /> : <UtensilsCrossed size={20} />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 font-semibold [font-family:var(--font-display)]">
+                {r.nom}
+                {jeCommande && <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-300 [font-family:var(--font-body)]">ma commande</span>}
+              </span>
+              <span className="block truncate text-xs text-gray-500">
+                {equipe.length ? `${equipe.length} pers. : ${equipe.join(', ')}` : 'Personne pour l’instant'}
+                {responsable && ` · envoi : ${responsable}`}
+              </span>
+            </span>
           </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function BandeauResto({ resto, nbCommandes, onChanger }) {
-  const changer = () => {
-    const avertissement = nbCommandes
-      ? `
-
-${nbCommandes} commande(s) déjà passée(s) : elles seront gardées, mais le menu de ${resto.nom} sera effacé.`
-      : '';
-    if (window.confirm(`Changer le resto du jour pour toute l'équipe ?${avertissement}`)) onChanger();
-  };
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3.5">
-      <p className="m-0 flex items-center gap-2 font-medium text-amber-100">
-        {resto.carte ? <Pizza size={18} className="text-amber-400" /> : <UtensilsCrossed size={18} className="text-amber-400" />}
-        <span className="text-amber-200/70">Aujourd'hui :</span> <span className="font-semibold [font-family:var(--font-display)]">{resto.nom}</span>
-      </p>
-      <button type="button" className="cursor-pointer rounded-lg border-0 bg-transparent px-2 py-1 text-xs text-amber-200/70 underline underline-offset-2 hover:text-amber-100" onClick={changer}>
-        Changer de resto
-      </button>
+        );
+      })}
     </div>
   );
 }
 
 // Une seule personne passe la commande : on l'annonce pour éviter les doublons
-function Responsable({ responsable, moi, onPrendre, onLacher }) {
+function Responsable({ resto, responsable, moi, onPrendre, onLacher }) {
   const [attente, setAttente] = useState(false);
   const agir = async (action) => {
     setAttente(true);
@@ -473,12 +466,12 @@ function Responsable({ responsable, moi, onPrendre, onLacher }) {
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.07] bg-[#111] px-4 py-3">
       <p className="m-0 flex items-center gap-2 text-sm">
         <Hand size={16} className={responsable ? 'text-amber-400' : 'text-gray-500'} />
-        {!responsable && <span className="text-gray-400">Personne ne s'occupe encore de la commande.</span>}
-        {responsable && moi && <span className="text-amber-100">Tu t'occupes de la commande aujourd'hui.</span>}
-        {responsable && !moi && <span className="text-gray-300"><strong className="text-amber-100">{responsable}</strong> s'occupe de la commande.</span>}
+        {!responsable && <span className="text-gray-400">Personne ne s'occupe encore de la commande {resto.nom}.</span>}
+        {responsable && moi && <span className="text-amber-100">Tu t'occupes de la commande {resto.nom}.</span>}
+        {responsable && !moi && <span className="text-gray-300"><strong className="text-amber-100">{responsable}</strong> s'occupe de la commande {resto.nom}.</span>}
       </p>
       {!responsable && (
-        <button type="button" className={principal} disabled={attente} onClick={() => agir(onPrendre)}>
+        <button type="button" className={principal} disabled={attente} onClick={() => agir(() => onPrendre(false))}>
           {attente ? <Loader2 size={16} className="animate-spin" /> : <Hand size={16} />} Je m'occupe de la commande
         </button>
       )}
@@ -498,13 +491,55 @@ function Responsable({ responsable, moi, onPrendre, onLacher }) {
   );
 }
 
+// Déjà une commande ailleurs : on la garde (un plat ici, un dessert là-bas) ou on la vide
+function AutreCommande({ autres, resto, onGarder, onVider, onAnnuler }) {
+  const [attente, setAttente] = useState(null);
+  const agir = async (quoi, action) => {
+    setAttente(quoi);
+    await action();
+    setAttente(null);
+  };
+  const ailleurs = autres.map((c) => RESTOS.find((r) => r.id === c.resto)?.nom || c.resto).join(' et ');
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="autre-commande-titre">
+      <div className={`${carte} w-full max-w-md space-y-4`}>
+        <h2 id="autre-commande-titre" className={titre}>Tu as déjà une commande chez {ailleurs}</h2>
+        <ul className="m-0 list-none space-y-1.5 p-0">
+          {autres.map((c) => (
+            <li key={c.id} className="rounded-xl bg-black/30 px-3 py-2 text-sm text-gray-300">
+              <span className="font-medium text-white">{RESTOS.find((r) => r.id === c.resto)?.nom || c.resto} :</span> {platsTexte(c.plats, ', ') || '—'}
+              {c.note && <span className="text-gray-500"> ({c.note})</span>}
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 text-sm text-gray-400">Tu veux commander aussi chez {resto.nom} ?</p>
+        <div className="grid gap-2">
+          <button type="button" className={principal} disabled={attente !== null} onClick={() => agir('garder', onGarder)}>
+            {attente === 'garder' ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Garder les deux commandes
+          </button>
+          <button type="button" className={`${secondaire} hover:text-red-300`} disabled={attente !== null} onClick={() => agir('vider', onVider)}>
+            {attente === 'vider' ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} Vider celle chez {ailleurs}
+          </button>
+          <button type="button" className="cursor-pointer border-0 bg-transparent p-2 text-sm text-gray-500 hover:text-gray-300" disabled={attente !== null} onClick={onAnnuler}>
+            Annuler
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CLE_ONGLET = 'commande-du-jour:onglet';
+
 function Journee({ mdp, onDeconnecte }) {
   const [jour, setJour] = useState(aujourdhui);
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState('');
   const [nom, setNom] = useState(() => lireLocal(CLE_NOM));
+  const [onglet, setOnglet] = useState(() => lireLocal(CLE_ONGLET));
   const [choisis, setChoisis] = useState([]);
   const [note, setNote] = useState('');
+  const [conflit, setConflit] = useState(null);
 
   const charger = useCallback(async () => {
     try {
@@ -529,24 +564,47 @@ function Journee({ mdp, onDeconnecte }) {
     };
   }, [charger]);
 
-  const commandes = donnees?.jour === jour ? donnees.commandes : [];
-  const { resto, corps, responsable } = useMemo(() => lireMenu(donnees?.menu), [donnees?.menu]);
-  const moi = Boolean(responsable) && memeNom(responsable, nom);
-  const plats = useMemo(() => extrairePlats(corps, resto?.boissons), [corps, resto]);
-  const existante = commandes.find((c) => c.nom.trim().toLowerCase() === nom.trim().toLowerCase());
+  const pret = donnees?.jour === jour;
+  const commandes = pret ? donnees.commandes : [];
+  const mesCommandes = commandes.filter((c) => memeNom(c.nom, nom));
 
-  // Reprend la commande déjà passée sous ce prénom ; repart de zéro quand on quitte le prénom d'une commande existante
-  const idPrecedent = useRef(null);
+  // Onglet ouvert : le dernier choisi, sinon le resto où j'ai commandé, sinon le plus fréquenté
+  const parDefaut = () => {
+    const mien = mesCommandes[0]?.resto;
+    if (mien) return mien;
+    const compte = (id) => commandes.filter((c) => c.resto === id).length;
+    return [...RESTOS].sort((a, b) => compte(b.id) - compte(a.id))[0].id;
+  };
+  const resto = RESTOS.find((r) => r.id === onglet) || (pret ? RESTOS.find((r) => r.id === parDefaut()) : null) || RESTOS[0];
+
+  const ligne = (id) => (pret ? donnees.restos.find((m) => m.resto === id) : null) || { menu: '', responsable: '' };
+  const infos = (id) => ({
+    equipe: commandes.filter((c) => c.resto === id).map((c) => c.nom),
+    responsable: ligne(id).responsable,
+    jeCommande: mesCommandes.some((c) => c.resto === id),
+  });
+
+  const { responsable } = ligne(resto.id);
+  const corps = ligne(resto.id).menu || resto.carte; // Habbet : la carte fixe tant que personne ne l'a retouchée
+  const moi = Boolean(responsable) && memeNom(responsable, nom);
+  const plats = useMemo(() => extrairePlats(corps, resto.boissons), [corps, resto]);
+  const commandesResto = commandes.filter((c) => c.resto === resto.id);
+  const existante = commandesResto.find((c) => memeNom(c.nom, nom));
+  const autres = mesCommandes.filter((c) => c.resto !== resto.id);
+
+  // Reprend ma commande de ce resto ; repart de zéro en changeant de resto, de jour, ou en quittant un prénom connu
+  const precedent = useRef({ cle: '', id: null });
   useEffect(() => {
+    const cle = `${jour}|${resto.id}`;
     if (existante) {
       setChoisis(existante.plats);
       setNote(existante.note);
-    } else if (idPrecedent.current) {
+    } else if (precedent.current.id || precedent.current.cle !== cle) {
       setChoisis([]);
       setNote('');
     }
-    idPrecedent.current = existante?.id ?? null;
-  }, [existante?.id, jour]); // eslint-disable-line react-hooks/exhaustive-deps
+    precedent.current = { cle, id: existante?.id ?? null };
+  }, [existante?.id, jour, resto.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const executer = async (action) => {
     try {
@@ -560,44 +618,65 @@ function Journee({ mdp, onDeconnecte }) {
     }
   };
 
-  // Réécrit l'en-tête du menu à partir de la version la plus récente, pour ne pas écraser un collègue
-  const majMenu = (changer) => executer(async () => {
-    const frais = lireMenu((await api.journee(mdp, jour)).menu);
-    if (!frais.resto) return;
-    const suite = changer(frais);
-    if (suite) await api.enregistrerMenu(mdp, jour, ecrireMenu(frais.resto, suite.corps ?? frais.corps, suite.responsable ?? frais.responsable));
-  });
+  const choisirOnglet = (id) => {
+    setOnglet(id);
+    ecrireLocal(CLE_ONGLET, id);
+  };
 
-  const prendre = (forcer = false) => {
+  const demanderNom = () => {
     let qui = nom.trim();
     if (!qui) {
       qui = (window.prompt('Ton prénom ?') || '').trim();
-      if (!qui) return Promise.resolve(false);
-      setNom(qui);
-      ecrireLocal(CLE_NOM, qui);
-    }
-    return majMenu((frais) => {
-      if (frais.responsable && !memeNom(frais.responsable, qui) && !forcer) {
-        setErreur(`${frais.responsable} s'occupe déjà de la commande.`);
-        return null;
+      if (qui) {
+        setNom(qui);
+        ecrireLocal(CLE_NOM, qui);
       }
-      return { responsable: qui };
+    }
+    return qui;
+  };
+
+  const prendre = (forcer = false) => {
+    const qui = demanderNom();
+    if (!qui) return Promise.resolve(false);
+    return executer(async () => {
+      const actuel = await api.responsable(mdp, jour, resto.id, qui, forcer);
+      if (!memeNom(actuel, qui)) setErreur(`${actuel} s'occupe déjà de la commande ${resto.nom}.`);
     });
   };
 
-  const lacher = () => majMenu((frais) => (memeNom(frais.responsable, nom) ? { responsable: '' } : null));
+  const lacher = () => executer(() => api.responsable(mdp, jour, resto.id, '', true));
 
   const basculer = (plat) => setChoisis((liste) => (liste.includes(plat) ? liste.filter((p) => p !== plat) : [...liste, plat]));
 
+  const passerCommande = () => api.commander(mdp, jour, resto.id, nom.trim(), choisis, note.trim());
+
   const enregistrer = () => {
     ecrireLocal(CLE_NOM, nom.trim());
-    return executer(() => api.commander(mdp, jour, nom.trim(), choisis, note.trim()));
+    // nouvelle commande ici alors que j'en ai une ailleurs : je choisis de la garder ou de la vider
+    if (!existante && autres.length) {
+      setConflit(autres);
+      return Promise.resolve(false);
+    }
+    return executer(passerCommande);
+  };
+
+  const garderLesDeux = async () => {
+    await executer(passerCommande);
+    setConflit(null);
+  };
+
+  const viderLesAutres = async () => {
+    await executer(async () => {
+      await passerCommande();
+      for (const c of conflit) await api.supprimer(mdp, c.id);
+    });
+    setConflit(null);
   };
 
   const supprimer = (c) => {
-    if (!window.confirm(`Supprimer la commande de ${c.nom} ?`)) return;
+    if (!window.confirm(`Supprimer la commande de ${c.nom} chez ${resto.nom} ?`)) return;
     executer(() => api.supprimer(mdp, c.id)).then((ok) => {
-      if (ok && c.nom.toLowerCase() === nom.trim().toLowerCase()) {
+      if (ok && memeNom(c.nom, nom)) {
         setChoisis([]);
         setNote('');
       }
@@ -630,34 +709,35 @@ function Journee({ mdp, onDeconnecte }) {
 
       {erreur && <p className="m-0 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{erreur}</p>}
 
-      {donnees?.jour !== jour ? (
+      {!pret ? (
         <div className="flex justify-center py-16 text-gray-500"><Loader2 className="animate-spin" /></div>
-      ) : !resto ? (
-        <ChoixResto onChoisir={(r) => executer(() => api.enregistrerMenu(mdp, jour, ecrireMenu(r, r.carte)))} />
       ) : (
         <>
-        <BandeauResto
-          resto={resto} nbCommandes={commandes.length}
-          onChanger={() => executer(() => api.enregistrerMenu(mdp, jour, ''))}
-        />
-        <Responsable responsable={responsable} moi={moi} onPrendre={prendre} onLacher={lacher} />
+        <Onglets actif={resto.id} onChoisir={choisirOnglet} infos={infos} />
+        <Responsable resto={resto} responsable={responsable} moi={moi} onPrendre={prendre} onLacher={lacher} />
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-5">
             <Menu
+              key={`${jour}|${resto.id}`}
               resto={resto} texte={corps} plats={plats} choisis={choisis} onChoisir={basculer}
-              onEnregistrer={(texte) => majMenu(() => ({ corps: texte }))}
+              onEnregistrer={(texte) => executer(() => api.enregistrerMenu(mdp, jour, resto.id, texte))}
             />
             <MaCommande
               nom={nom} setNom={setNom} choisis={choisis} setChoisis={setChoisis} note={note} setNote={setNote}
-              existante={existante} onEnregistrer={enregistrer}
+              existante={existante} autres={autres} resto={resto} onEnregistrer={enregistrer}
             />
           </div>
           <div className="space-y-5">
-            <Commandes commandes={commandes} onModifier={modifier} onSupprimer={supprimer} />
-            <Envoi commandes={commandes} resto={resto} plats={plats} responsable={responsable} moi={moi} onPrendre={prendre} />
+            <Commandes commandes={commandesResto} onModifier={modifier} onSupprimer={supprimer} />
+            <Envoi commandes={commandesResto} resto={resto} plats={plats} responsable={responsable} moi={moi} onPrendre={prendre} />
           </div>
         </div>
         </>
+      )}
+      {conflit && (
+        <AutreCommande
+          autres={conflit} resto={resto} onGarder={garderLesDeux} onVider={viderLesAutres} onAnnuler={() => setConflit(null)}
+        />
       )}
     </Page>
   );

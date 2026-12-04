@@ -18,3 +18,8 @@ update public.repas_reglages set mdp_hash = extensions.crypt('nouveau-mdp', exte
 ```
 
 À noter : un projet Supabase gratuit est mis en pause après 7 jours sans aucune requête ; avec une utilisation chaque jour de semaine, ça n'arrive pas.
+
+## Une équipe par resto (décembre 2026)
+
+Exécuter une fois `migration-equipes-par-resto.sql` dans le SQL Editor : chaque resto a alors, chaque jour,
+son menu, sa personne qui passe la commande et ses commandes. Les commandes déjà saisies sont reprises.

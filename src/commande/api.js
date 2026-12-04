@@ -34,8 +34,10 @@ async function rpc(nom, params) {
 }
 
 export const verifier = (mdp) => rpc('repas_verifier', { mdp });
-export const journee = (mdp, jour) => rpc('repas_journee', { mdp, jour });
-export const enregistrerMenu = (mdp, jour, texte) => rpc('repas_menu', { mdp, jour, texte });
-export const commander = (mdp, jour, nom, plats, note) => rpc('repas_commander', { mdp, jour, nom, plats, note });
+// Toute la journée : menus et responsables de chaque resto, commandes de tout le monde
+export const journee = (mdp, jour) => rpc('repas_jour', { mdp, jour });
+export const enregistrerMenu = (mdp, jour, resto, texte) => rpc('repas_menu_resto', { mdp, jour, resto, texte });
+export const commander = (mdp, jour, resto, nom, plats, note) => rpc('repas_commander_resto', { mdp, jour, resto, nom, plats, note });
 export const supprimer = (mdp, id) => rpc('repas_supprimer', { mdp, id });
-export const enregistrerTelephone = (mdp, telephone) => rpc('repas_telephone', { mdp, telephone });
+// Renvoie la personne qui s'occupe de la commande après l'appel (qui = '' : on laisse la main)
+export const responsable = (mdp, jour, resto, qui, forcer = false) => rpc('repas_responsable', { mdp, jour, resto, qui, forcer });

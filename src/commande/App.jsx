@@ -326,6 +326,7 @@ function Commandes({ commandes, onModifier, onSupprimer }) {
 function Envoi({ commandes, resto, plats, responsable, moi, onPrendre }) {
   const [modifie, setModifie] = useState(null);
   const [copie, setCopie] = useState(false);
+  const [prise, setPrise] = useState(false);
 
   useEffect(() => setModifie(null), [resto.id]);
 
@@ -372,23 +373,37 @@ function Envoi({ commandes, resto, plats, responsable, moi, onPrendre }) {
               <Hand size={14} className="mr-1 inline align-[-2px]" /> C'est <strong>{responsable}</strong> qui envoie la commande aujourd'hui.
             </p>
           )}
+          {!responsable && (
+            <p className="m-0 text-xs text-gray-500">Pour envoyer, prends d'abord la main : l'équipe saura que tu t'en occupes.</p>
+          )}
           <textarea className={`${champ} min-h-[200px] font-mono text-xs`} value={texte} onChange={(e) => setModifie(e.target.value)} />
           {modifie !== null && (
             <button type="button" className={secondaire} onClick={() => setModifie(null)}><RefreshCw size={14} /> Régénérer depuis les commandes</button>
           )}
           <div className="flex flex-wrap gap-2">
-            <a
-              href={lienSms(resto.telephone, texte)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}
-              onClick={(e) => {
-                if (responsable && !moi) {
-                  if (!window.confirm(`C'est ${responsable} qui s'occupe de la commande. Envoyer quand même ?`)) e.preventDefault();
-                } else if (!responsable) {
-                  onPrendre(); // envoyer, c'est s'en occuper
-                }
-              }}
-            >
-              <MessageSquare size={16} /> Envoyer à {resto.nom}
-            </a>
+            {!moi && (
+              <button
+                type="button" className={responsable ? secondaire : principal} disabled={prise}
+                onClick={async () => {
+                  if (responsable && !window.confirm(`${responsable} s'occupe déjà de la commande. Prendre la main à sa place ?`)) return;
+                  setPrise(true);
+                  await onPrendre(Boolean(responsable));
+                  setPrise(false);
+                }}
+              >
+                {prise ? <Loader2 size={16} className="animate-spin" /> : <Hand size={16} />}
+                {responsable ? 'Prendre la main' : "Je m'occupe de la commande"}
+              </button>
+            )}
+            {moi ? (
+              <a href={lienSms(resto.telephone, texte)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
+                <MessageSquare size={16} /> Envoyer à {resto.nom}
+              </a>
+            ) : (
+              <button type="button" className={`${principal} flex-1 sm:flex-none`} disabled title="Prends la main pour envoyer">
+                <MessageSquare size={16} /> Envoyer à {resto.nom}
+              </button>
+            )}
             <button type="button" className={secondaire} onClick={copier}>
               {copie ? <Check size={16} /> : <Copy size={16} />} {copie ? 'Copié' : 'Copier le texte'}
             </button>

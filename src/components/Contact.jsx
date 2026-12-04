@@ -14,12 +14,16 @@ const Contact = () => {
   useGSAP(() => {
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('.contact-btn', {
-        autoAlpha: 0,
-        y: 24,
+      // fromTo avec une arrivée explicite : la transition CSS sur transform
+      // faussait la position finale lue par gsap.from (bouton décalé).
+      // clearProps rend ensuite la main au CSS (effet de survol).
+      gsap.fromTo('.contact-btn', { autoAlpha: 0, y: 24 }, {
+        autoAlpha: 1,
+        y: 0,
         duration: 1,
         ease: 'expo.out',
         stagger: 0.1,
+        clearProps: 'transform,opacity,visibility',
         scrollTrigger: { trigger: '.contact-section', start: 'top 80%' },
       });
     });

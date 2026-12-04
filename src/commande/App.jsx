@@ -343,8 +343,21 @@ function Envoi({ commandes, resto, plats, responsable, moi, envoyeLe, envoyePar,
   const [modifie, setModifie] = useState(null);
   const [copie, setCopie] = useState(false);
   const [prise, setPrise] = useState(false);
+  // Le lien a ouvert Messages : on ne sait pas si le SMS est parti, on le demande au retour
+  const [aConfirmer, setAConfirmer] = useState(false);
+  const [confirmation, setConfirmation] = useState(false);
 
-  useEffect(() => setModifie(null), [resto.id]);
+  useEffect(() => {
+    setModifie(null);
+    setAConfirmer(false);
+  }, [resto.id]);
+
+  const confirmer = async () => {
+    setConfirmation(true);
+    const ok = await onEnvoye(true);
+    setConfirmation(false);
+    if (ok) setAConfirmer(false);
+  };
 
   const genere = useMemo(() => recapitulatif(commandes, resto), [commandes, resto]);
   const texte = modifie ?? genere;
@@ -422,7 +435,7 @@ function Envoi({ commandes, resto, plats, responsable, moi, envoyeLe, envoyePar,
               </button>
             )}
             {moi ? (
-              <a href={lienSms(resto.telephone, texte)} onClick={() => onEnvoye(true)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
+              <a href={lienSms(resto.telephone, texte)} onClick={() => setAConfirmer(true)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
                 <MessageSquare size={16} /> {envoyeLe ? 'Renvoyer' : 'Envoyer'} à {resto.nom}
               </a>
             ) : (
@@ -434,6 +447,18 @@ function Envoi({ commandes, resto, plats, responsable, moi, envoyeLe, envoyePar,
               {copie ? <Check size={16} /> : <Copy size={16} />} {copie ? 'Copié' : 'Copier le texte'}
             </button>
           </div>
+          {moi && aConfirmer && (
+            <div className="space-y-2.5 rounded-xl border border-emerald-400/40 bg-emerald-500/[0.08] px-4 py-3" role="alertdialog" aria-labelledby="sms-parti">
+              <p id="sms-parti" className="m-0 text-sm font-semibold text-emerald-100">Le SMS à {resto.nom} est bien parti ?</p>
+              <p className="m-0 text-xs text-gray-400">L'équipe ne sera prévenue qu'une fois que tu auras confirmé.</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={`${bouton} bg-emerald-500 font-semibold text-black hover:bg-emerald-400`} disabled={confirmation} onClick={confirmer}>
+                  {confirmation ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Oui, prévenir l'équipe
+                </button>
+                <button type="button" className={secondaire} disabled={confirmation} onClick={() => setAConfirmer(false)}>Pas encore</button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </section>

@@ -436,17 +436,20 @@ function Envoi({ commandes, resto, plats, responsable, moi, envoyeLe, envoyePar,
             )}
             {moi ? (
               <a href={lienSms(resto.telephone, texte)} onClick={() => setAConfirmer(true)} className={`${principal} flex-1 no-underline hover:text-black sm:flex-none`}>
-                <MessageSquare size={16} /> {envoyeLe ? 'Renvoyer' : 'Envoyer'} à {resto.nom}
+                <MessageSquare size={16} /> {envoyeLe ? 'Rouvrir le SMS' : 'Ouvrir le SMS'} pour {resto.nom}
               </a>
             ) : (
               <button type="button" className={`${principal} flex-1 sm:flex-none`} disabled title="Prends la main pour envoyer">
-                <MessageSquare size={16} /> Envoyer à {resto.nom}
+                <MessageSquare size={16} /> Ouvrir le SMS pour {resto.nom}
               </button>
             )}
             <button type="button" className={secondaire} onClick={copier}>
               {copie ? <Check size={16} /> : <Copy size={16} />} {copie ? 'Copié' : 'Copier le texte'}
             </button>
           </div>
+          {moi && !aConfirmer && (
+            <p className="m-0 text-xs text-gray-500">Le bouton ouvre l'appli Messages du téléphone avec le texte prêt : c'est là que tu appuies sur Envoyer. Sur ordinateur, utilise plutôt « Copier le texte ».</p>
+          )}
           {moi && aConfirmer && (
             <div className="space-y-2.5 rounded-xl border border-emerald-400/40 bg-emerald-500/[0.08] px-4 py-3" role="alertdialog" aria-labelledby="sms-parti">
               <p id="sms-parti" className="m-0 text-sm font-semibold text-emerald-100">Le SMS à {resto.nom} est bien parti ?</p>
